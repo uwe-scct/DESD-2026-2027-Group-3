@@ -8,5 +8,7 @@
 
 
 ## Contents
+### DESD-2026-2027-Group-3/Projects
+This is where the product backlog/kanban is stored.
 ### Sprint 1
 Contains the relevant evidence (requirements, BPMN, meeting minutes link) for sprint 1.
