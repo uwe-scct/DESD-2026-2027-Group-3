@@ -1,0 +1,562 @@
+{
+  "datastructures": [],
+  "concepts": [],
+  "reinforcements": [],
+  "actors": [
+    {
+      "id": "81f8b82d-605f-4cd5-9fae-0ed572675370",
+      "text": "Marketplace",
+      "type": "istar.Agent",
+      "x": 260,
+      "y": 200,
+      "customProperties": {
+        "Description": "The BRFN digital marketplace platform"
+      },
+      "nodes": [
+        {
+          "id": "4b7d295c-7a7c-4853-8aa8-44f8680d3912",
+          "text": "Product published",
+          "type": "istar.Goal",
+          "x": 510,
+          "y": 290,
+          "customProperties": {
+            "Description": "UC1: product is published and available to customers. BPMN: Listing Created"
+          }
+        },
+        {
+          "id": "d6d2ad44-daaa-461c-acf0-d006506f3bad",
+          "text": "Product details",
+          "type": "istar.Resource",
+          "x": 750,
+          "y": 310,
+          "customProperties": {
+            "Description": "UC1: name, description, category, price, quantity, availability period, farm origin, harvest date, allergens, best-before"
+          }
+        },
+        {
+          "id": "387e4a9e-ed29-484a-887f-5244100ce659",
+          "text": "Keep availability accurate",
+          "type": "istar.Task",
+          "x": 1050,
+          "y": 290,
+          "customProperties": {
+            "Description": "UC1: producer can later update quantity and seasonal availability"
+          }
+        },
+        {
+          "id": "79e4620d-736f-42e0-a4d5-2eeea59864e2",
+          "text": "Publish product listing",
+          "type": "istar.Task",
+          "x": 510,
+          "y": 420,
+          "customProperties": {
+            "Description": "BPMN: Create Listing on Inventory"
+          }
+        },
+        {
+          "id": "94a2cce0-9da4-4205-bd7f-04cc8eed427b",
+          "text": "Validate product information",
+          "type": "istar.Task",
+          "x": 380,
+          "y": 560,
+          "customProperties": {
+            "Description": "UC1: if mandatory info is missing or invalid, producer is asked to correct it"
+          }
+        },
+        {
+          "id": "a49808ab-7760-4672-8506-3017584b6c71",
+          "text": "Organic claim handled",
+          "type": "istar.Goal",
+          "x": 660,
+          "y": 560,
+          "customProperties": {
+            "Description": "BPMN gateway: Is organic claimed?"
+          }
+        },
+        {
+          "id": "15da6b15-c6ae-4ecf-8659-db4778f1dd0e",
+          "text": "Verify with Organic Certifier",
+          "type": "istar.Task",
+          "x": 550,
+          "y": 710,
+          "customProperties": {
+            "Description": "UC1: certification checked with external or simulated verification service"
+          }
+        },
+        {
+          "id": "33c84d76-0b5f-48b1-8429-a1f5864b61db",
+          "text": "List without organic tag",
+          "type": "istar.Task",
+          "x": 790,
+          "y": 710,
+          "customProperties": {
+            "Description": "UC1: no organic claim, validation fails, or verification service unavailable"
+          }
+        },
+        {
+          "id": "a8f7131d-e715-45c4-bba2-7fc7ddce2c1d",
+          "text": "Apply stock and season updates",
+          "type": "istar.Task",
+          "x": 890,
+          "y": 430,
+          "customProperties": {
+            "Description": "UC1: producer updates quantity and seasonal availability"
+          }
+        },
+        {
+          "id": "a8b26431-a712-4a94-a402-de9b4285d890",
+          "text": "Switch availability automatically",
+          "type": "istar.Task",
+          "x": 1130,
+          "y": 430,
+          "customProperties": {
+            "Description": "UC1: unavailable when stock hits zero; available again if restocked within season"
+          }
+        },
+        {
+          "id": "81696701-cbde-4237-9080-283d97993ec4",
+          "text": "Certification proof",
+          "type": "istar.Resource",
+          "x": 550,
+          "y": 850,
+          "customProperties": {
+            "Description": "BPMN: Provide proof of certification"
+          }
+        },
+        {
+          "id": "815b17fe-89fc-48bb-999f-ec0a6d7c5c2d",
+          "text": "Trustworthy product info",
+          "type": "istar.Quality",
+          "x": 340,
+          "y": 810,
+          "customProperties": {
+            "Description": "Case: organic status, allergens and best-before shown clearly"
+          }
+        },
+        {
+          "id": "b7d8e53b-2165-4a2a-82b5-584260f43897",
+          "text": "Easy listing for producers",
+          "type": "istar.Quality",
+          "x": 870,
+          "y": 830,
+          "customProperties": {
+            "Description": "Case: producers have limited technical skills"
+          }
+        },
+        {
+          "id": "e79acd2e-2a9d-4287-8315-32c0ce20641c",
+          "text": "Accurate availability",
+          "type": "istar.Quality",
+          "x": 1060,
+          "y": 610,
+          "customProperties": {
+            "Description": "Customers only see products that can actually be ordered"
+          }
+        }
+      ]
+    }
+  ],
+  "orphans": [
+    {
+      "id": "c177f204-1512-4572-9c52-7250344bd518",
+      "text": "Producer",
+      "type": "istar.Role",
+      "x": 760,
+      "y": 50,
+      "customProperties": {
+        "Description": ""
+      }
+    },
+    {
+      "id": "243b36ea-9e70-4b12-9e73-8ee67168fe9c",
+      "text": "Customer",
+      "type": "istar.Role",
+      "x": 1500,
+      "y": 570,
+      "customProperties": {
+        "Description": ""
+      }
+    },
+    {
+      "id": "8ad6b7a1-5e46-483c-b61b-0cbc2c94e5f0",
+      "text": "Organic Certifier",
+      "type": "istar.Agent",
+      "x": 560,
+      "y": 1055,
+      "customProperties": {
+        "Description": "External or simulated verification service (UC1)"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "093ce168-6e56-44e6-a0dc-6b14bb67cf2d",
+      "text": "Product listed",
+      "type": "istar.Goal",
+      "x": 510,
+      "y": 150,
+      "customProperties": {
+        "Description": ""
+      },
+      "reinforcedBy": [],
+      "directionFlow": "outbound",
+      "source": "c177f204-1512-4572-9c52-7250344bd518",
+      "target": "4b7d295c-7a7c-4853-8aa8-44f8680d3912"
+    },
+    {
+      "id": "0c493400-febd-47b5-a1a5-1be043fdf54c",
+      "text": "Product details",
+      "type": "istar.Resource",
+      "x": 740,
+      "y": 165,
+      "customProperties": {
+        "Description": ""
+      },
+      "reinforcedBy": [],
+      "directionFlow": "outbound",
+      "source": "d6d2ad44-daaa-461c-acf0-d006506f3bad",
+      "target": "c177f204-1512-4572-9c52-7250344bd518"
+    },
+    {
+      "id": "36aef550-4f4d-49c5-aae1-27c88a381eba",
+      "text": "Stock updates",
+      "type": "istar.Resource",
+      "x": 960,
+      "y": 155,
+      "customProperties": {
+        "Description": ""
+      },
+      "reinforcedBy": [],
+      "directionFlow": "outbound",
+      "source": "a8f7131d-e715-45c4-bba2-7fc7ddce2c1d",
+      "target": "c177f204-1512-4572-9c52-7250344bd518"
+    },
+    {
+      "id": "86045359-8ecc-4106-b845-ae575fc78e02",
+      "text": "Check certification",
+      "type": "istar.Task",
+      "x": 750,
+      "y": 985,
+      "customProperties": {
+        "Description": ""
+      },
+      "reinforcedBy": [],
+      "directionFlow": "outbound",
+      "source": "15da6b15-c6ae-4ecf-8659-db4778f1dd0e",
+      "target": "8ad6b7a1-5e46-483c-b61b-0cbc2c94e5f0"
+    },
+    {
+      "id": "7171905f-e52a-4e93-89d3-88d337878a40",
+      "text": "Verification available",
+      "type": "istar.Quality",
+      "x": 360,
+      "y": 990,
+      "customProperties": {
+        "Description": "UC1: what if the verification service is unavailable?"
+      },
+      "reinforcedBy": [],
+      "directionFlow": "outbound",
+      "source": "15da6b15-c6ae-4ecf-8659-db4778f1dd0e",
+      "target": "8ad6b7a1-5e46-483c-b61b-0cbc2c94e5f0"
+    },
+    {
+      "id": "f630edc3-f0e3-4daf-a6c1-a7294fedb9ce",
+      "text": "Accurate availability",
+      "type": "istar.Quality",
+      "x": 1350,
+      "y": 610,
+      "customProperties": {
+        "Description": ""
+      },
+      "reinforcedBy": [],
+      "directionFlow": "outbound",
+      "source": "243b36ea-9e70-4b12-9e73-8ee67168fe9c",
+      "target": "e79acd2e-2a9d-4287-8315-32c0ce20641c"
+    },
+    {
+      "id": "82694f36-6a80-4ebb-8cd4-e1a78d919450",
+      "text": "Validate product information",
+      "type": "istar.Task",
+      "x": 110,
+      "y": 150,
+      "customProperties": {
+        "Description": "From teammate's SD"
+      },
+      "reinforcedBy": [],
+      "directionFlow": "outbound",
+      "source": "c177f204-1512-4572-9c52-7250344bd518",
+      "target": "94a2cce0-9da4-4205-bd7f-04cc8eed427b"
+    },
+    {
+      "id": "bd1bc74e-4115-4d04-bd1c-c949583fac1b",
+      "text": "Products available",
+      "type": "istar.Goal",
+      "x": 1335,
+      "y": 390,
+      "customProperties": {
+        "Description": "From teammate's SD"
+      },
+      "reinforcedBy": [],
+      "directionFlow": "outbound",
+      "source": "243b36ea-9e70-4b12-9e73-8ee67168fe9c",
+      "target": "387e4a9e-ed29-484a-887f-5244100ce659"
+    },
+    {
+      "id": "9fab95e7-2d5c-4e74-8de3-6124e057a32a",
+      "text": "Product information",
+      "type": "istar.Resource",
+      "x": 1370,
+      "y": 130,
+      "customProperties": {
+        "Description": "From teammate's SD"
+      },
+      "reinforcedBy": [],
+      "directionFlow": "outbound",
+      "source": "243b36ea-9e70-4b12-9e73-8ee67168fe9c",
+      "target": "d6d2ad44-daaa-461c-acf0-d006506f3bad"
+    },
+    {
+      "id": "ed9fd6ec-5160-4208-ac6f-59df1e87d0f9",
+      "text": "Certification information",
+      "type": "istar.Resource",
+      "x": 550,
+      "y": 955,
+      "customProperties": {
+        "Description": "From teammate's SD"
+      },
+      "reinforcedBy": [],
+      "directionFlow": "outbound",
+      "source": "8ad6b7a1-5e46-483c-b61b-0cbc2c94e5f0",
+      "target": "81696701-cbde-4237-9080-283d97993ec4"
+    }
+  ],
+  "links": [
+    {
+      "id": "b1f24080-a4f9-4267-827a-0a9e3ef159b4",
+      "type": "istar.OrRefinementLink",
+      "source": "79e4620d-736f-42e0-a4d5-2eeea59864e2",
+      "target": "4b7d295c-7a7c-4853-8aa8-44f8680d3912"
+    },
+    {
+      "id": "6327e5c7-979c-40fb-97cb-4f28db65611a",
+      "type": "istar.AndRefinementLink",
+      "source": "94a2cce0-9da4-4205-bd7f-04cc8eed427b",
+      "target": "79e4620d-736f-42e0-a4d5-2eeea59864e2"
+    },
+    {
+      "id": "5080449d-2f83-4d73-81d3-f0a3faeaabc5",
+      "type": "istar.AndRefinementLink",
+      "source": "a49808ab-7760-4672-8506-3017584b6c71",
+      "target": "79e4620d-736f-42e0-a4d5-2eeea59864e2"
+    },
+    {
+      "id": "ea8f2b35-68c9-4225-b947-ec9f21acc480",
+      "type": "istar.NeededByLink",
+      "source": "d6d2ad44-daaa-461c-acf0-d006506f3bad",
+      "target": "79e4620d-736f-42e0-a4d5-2eeea59864e2"
+    },
+    {
+      "id": "546b86c3-18c0-4efd-b1c3-b23e29cf85cf",
+      "type": "istar.NeededByLink",
+      "source": "81696701-cbde-4237-9080-283d97993ec4",
+      "target": "15da6b15-c6ae-4ecf-8659-db4778f1dd0e"
+    },
+    {
+      "id": "9e1f19b3-d768-4f91-842c-d44568f7a38b",
+      "type": "istar.OrRefinementLink",
+      "source": "15da6b15-c6ae-4ecf-8659-db4778f1dd0e",
+      "target": "a49808ab-7760-4672-8506-3017584b6c71"
+    },
+    {
+      "id": "0fd76546-7f34-4466-9b93-f68b9e1b7f5a",
+      "type": "istar.OrRefinementLink",
+      "source": "33c84d76-0b5f-48b1-8429-a1f5864b61db",
+      "target": "a49808ab-7760-4672-8506-3017584b6c71"
+    },
+    {
+      "id": "ba57be75-6c0d-4fbf-ad01-6712dd252dab",
+      "type": "istar.AndRefinementLink",
+      "source": "a8f7131d-e715-45c4-bba2-7fc7ddce2c1d",
+      "target": "387e4a9e-ed29-484a-887f-5244100ce659"
+    },
+    {
+      "id": "baa41b5d-1045-4e29-886c-558a64294480",
+      "type": "istar.AndRefinementLink",
+      "source": "a8b26431-a712-4a94-a402-de9b4285d890",
+      "target": "387e4a9e-ed29-484a-887f-5244100ce659"
+    },
+    {
+      "id": "4b31eb42-fbd8-4427-b4b1-f90f410bd40e",
+      "type": "istar.ContributionLink",
+      "source": "94a2cce0-9da4-4205-bd7f-04cc8eed427b",
+      "target": "815b17fe-89fc-48bb-999f-ec0a6d7c5c2d",
+      "label": "help"
+    },
+    {
+      "id": "894f3aaf-5a78-47c7-af79-f1fa8437d381",
+      "type": "istar.ContributionLink",
+      "source": "15da6b15-c6ae-4ecf-8659-db4778f1dd0e",
+      "target": "815b17fe-89fc-48bb-999f-ec0a6d7c5c2d",
+      "label": "make"
+    },
+    {
+      "id": "517cfb99-4f68-49c8-b14b-111680611612",
+      "type": "istar.ContributionLink",
+      "source": "15da6b15-c6ae-4ecf-8659-db4778f1dd0e",
+      "target": "b7d8e53b-2165-4a2a-82b5-584260f43897",
+      "label": "hurt"
+    },
+    {
+      "id": "6dc798bd-80d2-47aa-955f-51257d88c7ff",
+      "type": "istar.ContributionLink",
+      "source": "33c84d76-0b5f-48b1-8429-a1f5864b61db",
+      "target": "b7d8e53b-2165-4a2a-82b5-584260f43897",
+      "label": "help"
+    },
+    {
+      "id": "0d98fd3c-6ea7-4a4a-9f47-dda1b0d20d7f",
+      "type": "istar.ContributionLink",
+      "source": "a8f7131d-e715-45c4-bba2-7fc7ddce2c1d",
+      "target": "e79acd2e-2a9d-4287-8315-32c0ce20641c",
+      "label": "help"
+    },
+    {
+      "id": "8a037ff2-6dbf-4063-8127-7f17771dd423",
+      "type": "istar.ContributionLink",
+      "source": "a8b26431-a712-4a94-a402-de9b4285d890",
+      "target": "e79acd2e-2a9d-4287-8315-32c0ce20641c",
+      "label": "make"
+    },
+    {
+      "id": "ea23df1c-01fe-4562-a9b1-1a053cd33d6f",
+      "type": "istar.DependencyLink",
+      "source": "c177f204-1512-4572-9c52-7250344bd518",
+      "target": "093ce168-6e56-44e6-a0dc-6b14bb67cf2d"
+    },
+    {
+      "id": "9dbacc9a-3f3c-4261-b63a-1fa95c7a4295",
+      "type": "istar.DependencyLink",
+      "source": "093ce168-6e56-44e6-a0dc-6b14bb67cf2d",
+      "target": "4b7d295c-7a7c-4853-8aa8-44f8680d3912"
+    },
+    {
+      "id": "947d5fb9-fe54-4843-a4fb-6a9d1df86a61",
+      "type": "istar.DependencyLink",
+      "source": "d6d2ad44-daaa-461c-acf0-d006506f3bad",
+      "target": "0c493400-febd-47b5-a1a5-1be043fdf54c"
+    },
+    {
+      "id": "f197a76b-eaed-41f7-a662-46d5d8c00885",
+      "type": "istar.DependencyLink",
+      "source": "0c493400-febd-47b5-a1a5-1be043fdf54c",
+      "target": "c177f204-1512-4572-9c52-7250344bd518"
+    },
+    {
+      "id": "44eb01af-fd65-41ae-8ee5-f05cd140cb76",
+      "type": "istar.DependencyLink",
+      "source": "a8f7131d-e715-45c4-bba2-7fc7ddce2c1d",
+      "target": "36aef550-4f4d-49c5-aae1-27c88a381eba"
+    },
+    {
+      "id": "48965aa9-e42b-4129-9e5f-69f74fae344a",
+      "type": "istar.DependencyLink",
+      "source": "36aef550-4f4d-49c5-aae1-27c88a381eba",
+      "target": "c177f204-1512-4572-9c52-7250344bd518"
+    },
+    {
+      "id": "659f3f14-81b5-4c29-b069-ce6012814555",
+      "type": "istar.DependencyLink",
+      "source": "15da6b15-c6ae-4ecf-8659-db4778f1dd0e",
+      "target": "86045359-8ecc-4106-b845-ae575fc78e02"
+    },
+    {
+      "id": "dbfa6415-2479-40cc-a18d-e8cc60066798",
+      "type": "istar.DependencyLink",
+      "source": "86045359-8ecc-4106-b845-ae575fc78e02",
+      "target": "8ad6b7a1-5e46-483c-b61b-0cbc2c94e5f0"
+    },
+    {
+      "id": "2faa8e8b-f989-4823-a0d0-b5ae4f8f6d21",
+      "type": "istar.DependencyLink",
+      "source": "15da6b15-c6ae-4ecf-8659-db4778f1dd0e",
+      "target": "7171905f-e52a-4e93-89d3-88d337878a40"
+    },
+    {
+      "id": "d1cbecfc-9bfa-489b-80c1-248ec96e64e6",
+      "type": "istar.DependencyLink",
+      "source": "7171905f-e52a-4e93-89d3-88d337878a40",
+      "target": "8ad6b7a1-5e46-483c-b61b-0cbc2c94e5f0"
+    },
+    {
+      "id": "8b28c39c-5b93-404e-b817-e3bbd8d3351f",
+      "type": "istar.DependencyLink",
+      "source": "243b36ea-9e70-4b12-9e73-8ee67168fe9c",
+      "target": "f630edc3-f0e3-4daf-a6c1-a7294fedb9ce"
+    },
+    {
+      "id": "9d1f237e-d7fe-4ac9-8ca8-01de8b04acd3",
+      "type": "istar.DependencyLink",
+      "source": "f630edc3-f0e3-4daf-a6c1-a7294fedb9ce",
+      "target": "e79acd2e-2a9d-4287-8315-32c0ce20641c"
+    },
+    {
+      "id": "ee429e5e-5795-480f-88a7-f750e30dc1e8",
+      "type": "istar.DependencyLink",
+      "source": "c177f204-1512-4572-9c52-7250344bd518",
+      "target": "82694f36-6a80-4ebb-8cd4-e1a78d919450"
+    },
+    {
+      "id": "7b6427b1-10ec-4494-8786-24a3535a4cc0",
+      "type": "istar.DependencyLink",
+      "source": "82694f36-6a80-4ebb-8cd4-e1a78d919450",
+      "target": "94a2cce0-9da4-4205-bd7f-04cc8eed427b"
+    },
+    {
+      "id": "ff04b9aa-b131-4e85-a217-62e6da07c11a",
+      "type": "istar.DependencyLink",
+      "source": "243b36ea-9e70-4b12-9e73-8ee67168fe9c",
+      "target": "bd1bc74e-4115-4d04-bd1c-c949583fac1b"
+    },
+    {
+      "id": "343dac88-4407-4cea-9c24-b4fbae7b7d92",
+      "type": "istar.DependencyLink",
+      "source": "bd1bc74e-4115-4d04-bd1c-c949583fac1b",
+      "target": "387e4a9e-ed29-484a-887f-5244100ce659"
+    },
+    {
+      "id": "d422fe1a-17e9-425f-a97f-5e2b48bcf871",
+      "type": "istar.DependencyLink",
+      "source": "243b36ea-9e70-4b12-9e73-8ee67168fe9c",
+      "target": "9fab95e7-2d5c-4e74-8de3-6124e057a32a"
+    },
+    {
+      "id": "9fabcde9-59d0-4c68-ae76-e2675d6fd0b4",
+      "type": "istar.DependencyLink",
+      "source": "9fab95e7-2d5c-4e74-8de3-6124e057a32a",
+      "target": "d6d2ad44-daaa-461c-acf0-d006506f3bad"
+    },
+    {
+      "id": "fb34509c-f526-4fe4-9adf-32280ab2f1b5",
+      "type": "istar.DependencyLink",
+      "source": "8ad6b7a1-5e46-483c-b61b-0cbc2c94e5f0",
+      "target": "ed9fd6ec-5160-4208-ac6f-59df1e87d0f9"
+    },
+    {
+      "id": "99e82653-2d7b-4ef6-985a-ccd2f588d05e",
+      "type": "istar.DependencyLink",
+      "source": "ed9fd6ec-5160-4208-ac6f-59df1e87d0f9",
+      "target": "81696701-cbde-4237-9080-283d97993ec4"
+    }
+  ],
+  "display": {},
+  "tool": "pistar.2.1.0",
+  "istar": "2.0",
+  "saveDate": "Wed, 11 Nov 2026 12:00:00 GMT",
+  "diagram": {
+    "width": 2000,
+    "height": 1200,
+    "customProperties": {
+      "Description": "SR model - Use Case 1: Producer product listing and inventory management"
+    }
+  }
+}
