@@ -1,0 +1,193 @@
+import asyncio
+import uuid
+
+from camunda_orchestration_sdk import (
+    CamundaAsyncClient,
+    ConnectedJobContext,
+    JobError,
+    MessagePublicationRequest,
+    MessagePublicationRequestVariables,
+    WorkerConfig,
+)
+
+# Fake store, pending database.
+PRODUCTS = {}
+
+async def publish_listing(job: ConnectedJobContext) -> dict[str, object]:
+    # Read the process variables supplied to this job.
+    variables = job.variables.to_dict()
+    product_id = variables.get("productId")
+    product_name = variables.get("productName")
+
+    # Reject the job if no product ID was supplied.
+    if not isinstance(product_id, str) or not product_id.strip():
+        raise ValueError("productId must be a non-empty string")
+
+    # Mark the product as live on the marketplace.
+    PRODUCTS[product_id] = {"name": product_name, "status": "LIVE"}
+    
+    # Short delay to simulate the time taken to publish a listing without blocking other workers.
+    await asyncio.sleep(1)
+    
+    job.log.info(f"Listing LIVE for {product_id}")    
+    
+    # Return the variables that the BPMN process needs after publishing.
+    return {
+        "productId": product_id,
+        "listingStatus": "LIVE",
+    }
+
+
+# async def process_payment(job: ConnectedJobContext) -> dict[str, object]:
+#     # Read the process variables supplied to this job.
+#     variables = job.variables.to_dict()
+#     quantity = variables.get("quantity", 1)
+
+#     # Accept whole-number quantities from 1 to 10, including values like 2.0.
+#     # Reject booleans explicitly because Python treats bool as a subtype of int.
+#     if (
+#         isinstance(quantity, bool)
+#         or not isinstance(quantity, (int, float))
+#         or not 1 <= quantity <= 10
+#         or quantity != int(quantity)
+#     ):
+#         raise ValueError("quantity must be an integer from 1 to 10")
+
+#     # Read the number of previous declines, defaulting to zero for a new order.
+#     attempts = int(variables.get("paymentAttempts", 0))
+#     method = variables.get("paymentType")
+
+#     # Cash is approved automatically in this simulation.
+#     # Card payment is approved when the form supplies cardResult = "approved".
+#     approved = method == "cash" or (
+#         method == "card" and variables.get("cardResult") == "approved"
+#     )
+
+#     if not approved:
+#         attempts += 1
+
+#         # On the third decline, throw the error caught by the BPMN boundary event.
+#         if attempts >= 3:
+#             raise JobError(
+#                 error_code="PAYMENT-001",
+#                 message="Three simulated payment declines",
+#             )
+
+#     # Generate the order number on the first completed attempt and reuse it
+#     # on subsequent attempts. The message workers will use it for correlation.
+#     order = variables.get("orderNumber") or f"ORD-{uuid.uuid4().hex[:8].upper()}"
+
+#     # Simulate a short payment delay without blocking the other workers.
+#     await asyncio.sleep(1)
+
+#     status = "SUCCESS" if approved else "FAILED"
+#     job.log.info(f"Payment {status} for {order}")
+
+#     # Return the variables that the BPMN process needs after payment.
+#     # Each cup costs £2 in this simulation.
+#     return {
+#         "orderNumber": order,
+#         "totalAmount": int(quantity) * 2.0,
+#         "paymentType": method,
+#         "paymentAttempts": attempts,
+#         "paymentStatus": status,
+#         "paymentMessage": "Simulated payment " + status.lower(),
+#     }
+
+# async def send_delay_notice(job: ConnectedJobContext) -> dict[str, object]:
+#     order_number = job.variables.to_dict().get("orderNumber")
+
+#     # The Cash path can reach this worker without an order number.
+#     if not isinstance(order_number, str) or not order_number.strip():
+#         order_number = f"ORD-{uuid.uuid4().hex[:8].upper()}"
+
+#     # Publish the order number as both the correlation key and a message variable.
+#     await job.client.publish_message(
+#         data=MessagePublicationRequest(
+#             name="delay_notification",
+#             correlation_key=order_number,
+#             message_id=f"delay_notification:{order_number}",
+#             time_to_live=60_000,
+#             variables=MessagePublicationRequestVariables.from_dict(
+#                 {"orderNumber": order_number}
+#             ),
+#         )
+#     )
+
+# async def generate_order_number(job: ConnectedJobContext) -> dict[str, object]:
+# # Generate an order number such as ORD-A12B34CD.
+#     return {"orderNumber": f"ORD-{uuid.uuid4().hex[:8].upper()}"}
+
+# # Save the same order number in the sending Coffee Shop process.
+#     return {
+#     "orderNumber": order_number,
+#     "delayNoticeSent": True,
+#     }
+
+# async def send_request_for_refund(
+#     job: ConnectedJobContext,
+# ) -> dict[str, object]:
+#     # Get the order number from the Customer process.
+#     order_number = job.variables.to_dict()["orderNumber"]
+
+#     # Publish the refund request for this order.
+#     await job.client.publish_message(
+#         data=MessagePublicationRequest(
+#             name="request_refund_message",
+#             correlation_key=order_number,  # Match the waiting Coffee Shop instance.
+#             message_id=f"request_refund:{order_number}",
+#             time_to_live=60_000,
+#             variables=MessagePublicationRequestVariables.from_dict(
+#                 {"orderNumber": order_number}  # Also send it in the message payload.
+#             ),
+#         )
+#     )
+
+#     # Set this variable in the sending Customer process.
+#     return {"refundRequestSent": True}
+
+def register_workers(client: CamundaAsyncClient) -> None:
+    client.create_job_worker(
+        config=WorkerConfig(
+            # Match the job type configured on the BPMN service task.
+            job_type="publish-listing",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="marketplace-publish-listing",
+        ),
+        # Run this callback each time the worker receives a publish job.
+        callback=publish_listing,
+        execution_strategy="async",
+    ),
+    # client.create_job_worker(
+    #     config=WorkerConfig(
+    #         # Match the Type field on the Coffee Shop message throw event.
+    #         job_type="delay-notification",
+    #         job_timeout_milliseconds=30_000,
+    #         max_concurrent_jobs=5,
+    #         worker_name="coffee-delay-notification",
+    #     ),
+    #     callback=send_delay_notice,
+    #     execution_strategy="async",
+    # ),
+    # client.create_job_worker(
+    #     config=WorkerConfig(
+    #         # Match the job type on the Customer message throw event.
+    #         job_type="send_request_for_refund",
+    #         job_timeout_milliseconds=30_000,
+    #         max_concurrent_jobs=5,
+    #         worker_name="coffee-request-refund-notification",
+    #     ),
+    #     callback=send_request_for_refund,
+    #     execution_strategy="async",
+    # ),
+    # client.create_job_worker(
+    #     config=WorkerConfig(
+    #         job_type="generate-order",
+    #         job_timeout_milliseconds=30_000,
+    #         max_concurrent_jobs=5,
+    #         worker_name="coffee-generate-order",
+    #     ),
+    #     callback=generate_order_number,
+    #     execution_strategy="async",
+    # )
