@@ -62,3 +62,14 @@ Workers registered. Waiting for Camunda jobs...
 - Deploying works, Publish-Listing-testing deployed to UWE Frenchay 2026 (dev) with 0 problems.
 - Deploy & run is blocked: "You do not have permission to run process instances. To request permission, contact your organization owner."
 - Might have to email Dilshan
+
+
+-integrating python for service tasks - Zac
+What I did (3/12/26)
+- added delete_listing worker which mark the item as delete, without removing the actual item for tracebility. 
+
+
+
+
+
+{"productId": "P001", "productName": "Carrots"}

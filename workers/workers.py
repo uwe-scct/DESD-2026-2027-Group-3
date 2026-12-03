@@ -37,6 +37,30 @@ async def publish_listing(job: ConnectedJobContext) -> dict[str, object]:
         "listingStatus": "LIVE",
     }
 
+async def delete_listing(job: ConnectedJobContext) -> dict[str, object]:
+    # Read the process variables supplied to this job.
+    variables = job.variables.to_dict()
+    product_id = variables.get("productId")
+
+    # Reject the job if no product ID was supplied.
+    if not isinstance(product_id, str) or not product_id.strip():
+        raise ValueError("productId must be a non-empty string")
+
+    # Mark the item/product as deleted, keep the record for traceability.
+    product = PRODUCTS.get(product_id, {})
+    product["status"] = "DELETED"
+    PRODUCTS[product_id] = product
+
+    # Short delay to simulate the time taken to delete a listing without blocking other workers.
+    await asyncio.sleep(1)
+
+    job.log.info(f"Listing DELETED for {product_id}")
+
+    # Return the variables that the BPMN process needs after deleting.
+    return {
+        "productId": product_id,
+        "listingStatus": "DELETED",
+    }
 
 # async def process_payment(job: ConnectedJobContext) -> dict[str, object]:
 #     # Read the process variables supplied to this job.
@@ -159,17 +183,18 @@ def register_workers(client: CamundaAsyncClient) -> None:
         callback=publish_listing,
         execution_strategy="async",
     ),
-    # client.create_job_worker(
-    #     config=WorkerConfig(
-    #         # Match the Type field on the Coffee Shop message throw event.
-    #         job_type="delay-notification",
-    #         job_timeout_milliseconds=30_000,
-    #         max_concurrent_jobs=5,
-    #         worker_name="coffee-delay-notification",
-    #     ),
-    #     callback=send_delay_notice,
-    #     execution_strategy="async",
-    # ),
+    
+    client.create_job_worker(
+        config=WorkerConfig(
+            # Match the Type field on the Coffee Shop message throw event.
+            job_type="delete-listing",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="marketplace-delete-listing",
+        ),
+        callback=delete_listing,
+        execution_strategy="async",
+    ),
     # client.create_job_worker(
     #     config=WorkerConfig(
     #         # Match the job type on the Customer message throw event.
