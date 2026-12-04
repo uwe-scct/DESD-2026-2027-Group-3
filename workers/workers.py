@@ -263,7 +263,7 @@ def register_workers(client: CamundaAsyncClient) -> None:
     client.create_job_worker(
         config=WorkerConfig(
             # Match the job type configured on the BPMN service task.
-            job_type="publish-listing",
+            job_type="PublishListing",
             job_timeout_milliseconds=30_000,
             max_concurrent_jobs=5,
             worker_name="marketplace-publish-listing",
@@ -276,7 +276,7 @@ def register_workers(client: CamundaAsyncClient) -> None:
     client.create_job_worker(
         config=WorkerConfig(
             # Match the Type field on the Coffee Shop message throw event.
-            job_type="delete-listing",
+            job_type="DeleteListing",
             job_timeout_milliseconds=30_000,
             max_concurrent_jobs=5,
             worker_name="marketplace-delete-listing",
@@ -288,7 +288,7 @@ def register_workers(client: CamundaAsyncClient) -> None:
     client.create_job_worker(
         config=WorkerConfig(
             # Match the Type field on the Coffee Shop message throw event.
-            job_type="validate-product",
+            job_type="ValidateProduct",
             job_timeout_milliseconds=30_000,
             max_concurrent_jobs=5,
             worker_name="marketplace-validate-product",
