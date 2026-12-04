@@ -13,7 +13,7 @@ from camunda_orchestration_sdk import (
 
 # Fake store, pending database.
 PRODUCTS = {"001": {"name":"flour", "description":"Bristol's award winning plain flour!", "price": 200, "quantity": 10, "availabilityStart":"01/12/2026", "availabilityEnd": "01/01/2027", "status": "LIVE"}} #PRODUCTS[productId] = {"name":...., "description":...., "price":...., "quantity": ...., "availabilityStart":...., "availabilityEnd":...., "status":....}
-ORDERS = {} #ORDERS[orderID] = [item1, item2, item2, item3, .....]
+ORDERS = {"001": ["001", "002", "002"], "002":["001"]} #ORDERS[orderID] = [item1, item2, item2, item3, .....]
 TRANSACTIONS = {} #TRANSACTIONS[transactionId] = {"sender": "....", "recipient": "....", "quantity", "datetime": "ddmmyyyy - hh:mm"}
 
 #-------------------------CUSTOMER POOL--------------------------------------
@@ -28,7 +28,7 @@ async def send_delete_product(job: ConnectedJobContext) -> dict[str, object]:
             time_to_live=30_000,
             variables = MessagePublicationRequestVariables.from_dict({
                 "productId": v["productId"],
-                "deletedProductOrderFulfillment": v["deletedProductOrderFulfillment"]
+                "deletedProductOrderFulfillment": v["deletedProductOrderFulfillment"].lower()
             })
         )
     )
@@ -96,7 +96,7 @@ async def delete_listing(job: ConnectedJobContext) -> dict[str, object]:
     PRODUCTS[product_id] = product
 
     # Short delay to simulate the time taken to delete a listing without blocking other workers.
-    await asyncio.sleep(1)
+    await asyncio.sleep(30)
 
     job.log.info(f"Listing DELETED for {product_id}")
     print(f"{PRODUCTS}")
