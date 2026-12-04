@@ -147,7 +147,7 @@ async def calculate_refund_quantity(job: ConnectedJobContext) -> dict[str, objec
     if not isinstance(order_id, str) or not order_id.strip():
         raise ValueError("orderId must be a non-empty string")
 
-    # Look up the product price in pence (e.g. 200 = £2.00).
+    # Look up the product price in pence.
     product = PRODUCTS.get(product_id, {})
     price_pence = product.get("price", 0)
 
