@@ -1,0 +1,130 @@
+{
+  "components": [
+    {
+      "label": "Organic ORG code",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_1yad5wz",
+        "columns": null
+      },
+      "id": "Field_1vu7zna",
+      "key": "orgcert_code",
+      "description": "Such as GB-ORG-01",
+      "validate": {
+        "minLength": "9",
+        "maxLength": "9",
+        "required": true,
+        "pattern": "^[A-Z]{2}-ORG-[0-9]{2}$",
+        "patternErrorMessage": "Invalid organisation code"
+      },
+      "properties": {}
+    },
+    {
+      "subtype": "date",
+      "dateLabel": "Issue date",
+      "type": "datetime",
+      "layout": {
+        "row": "Row_1hichqv",
+        "columns": 8
+      },
+      "id": "Field_107iz96",
+      "key": "orgcert_issue",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "subtype": "date",
+      "dateLabel": "Expiry Date",
+      "type": "datetime",
+      "layout": {
+        "row": "Row_1hichqv",
+        "columns": 8
+      },
+      "id": "Field_01dlzmf",
+      "key": "orgcert_expiry",
+      "disallowPassedDates": true,
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Licence No.",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_12tbp3d",
+        "columns": null
+      },
+      "id": "Field_04pukfm",
+      "key": "orgcert_licence_no",
+      "description": "If applicable"
+    },
+    {
+      "height": 60,
+      "type": "spacer",
+      "layout": {
+        "row": "Row_0a6oomz",
+        "columns": null
+      },
+      "id": "Field_0oeoyb8"
+    },
+    {
+      "label": "Certificate",
+      "type": "filepicker",
+      "layout": {
+        "row": "Row_0tr083e",
+        "columns": null
+      },
+      "id": "Field_1rrhvec",
+      "key": "orgcert_file",
+      "accept": ".pdf",
+      "disabled": false
+    },
+    {
+      "label": "",
+      "type": "documentPreview",
+      "layout": {
+        "row": "Row_1qwhla1",
+        "columns": null
+      },
+      "id": "Field_1wx6kzm",
+      "dataSource": "=orgcert_file",
+      "conditional": {
+        "hide": "== orgcert_file = null or count(orgcert_file) = 0"
+      }
+    },
+    {
+      "label": "I confirm that the information provided is accurate",
+      "type": "checkbox",
+      "layout": {
+        "row": "Row_19tfmnd",
+        "columns": null
+      },
+      "id": "Field_0a0xghj",
+      "key": "orgcert_pledge",
+      "description": "Providing false information could result in prosecution under The Organic Products Regulations 2009",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Submit",
+      "action": "submit",
+      "type": "button",
+      "layout": {
+        "row": "Row_0ci3bfa",
+        "columns": null
+      },
+      "id": "Field_13fkdj5"
+    }
+  ],
+  "type": "default",
+  "id": "orgcert",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.52.0"
+  },
+  "schemaVersion": 19
+}
