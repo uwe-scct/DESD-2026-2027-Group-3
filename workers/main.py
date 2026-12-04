@@ -17,6 +17,15 @@ async def main() -> None:
     # Read the cluster address and OAuth credentials from the environment.
     # The async context manager closes the client when the program exits.
     async with CamundaAsyncClient() as client:
+        print("Deployed processes:")
+        for p in (await client.search_process_definitions()).items:
+            print(f"  {p.process_definition_id}  v{p.version}")
+
+        print("\nOpen message subscriptions:")
+        for s in (await client.search_message_subscriptions()).items:
+            print(f"  {s.message_name!r:25} {s.process_definition_id}  "
+                f"element={s.element_id}  "
+                f"state={s.message_subscription_state}")
         # Register the job types and their handler functions from workers.py.
         register_workers(client)
 
