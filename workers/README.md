@@ -82,6 +82,16 @@ And collect every problems it can find into a list.
 If there is not problem isValid: true
 If there is a problem isValid: flase and validationErros: the list of problmes.
 
+integrating python for service tasks - Zac
+What I did (4/12/26)
+- Job Type names changed and checked to be consistent with the diagram.
+- added calculate_refund_quantity
+Testing
+- Tested on its own with a small test diagram (start → service task `CalculateRefundQuantity` → end), deployed and run from Web Modeler.
+- Run variables: `{"productId": "001", "orderId": "001", "removedQuantity": 1}`
+- Result: `refundAmount = 200` (pence), `recipient = "Alice"`. Process completed.
+- Missing `orderId` raises an error and creates an incident in Operate.
+- Full refund loop test (inside "Process refund for each affected order") to follow once the delete-path workers are merged.
 
 
 {"productId": "P001", "productName": "Carrots"}

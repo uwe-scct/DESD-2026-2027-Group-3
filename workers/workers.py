@@ -14,6 +14,13 @@ from camunda_orchestration_sdk import (
 
 # Fake store, pending database(if wer are using it?).
 PRODUCTS = {}
+# Fake data for customer orders.
+ORDER_CUSTOMERS = {"001": "Alice", "002": "Bob"}
+# Fake data for producer deductions. (Refunds taken off each product's producer at the next weekly payment (in pence).)
+PRODUCER_DEDUCTIONS = {}
+#TEST
+PRODUCTS = {"001": {"name":"flour", "description":"Bristol's award winning plain flour!", "price": 200, "quantity": 10, "availabilityStart":"01/12/2026", "availabilityEnd": "01/01/2027", "status": "LIVE"}}
+
 
 async def publish_listing(job: ConnectedJobContext) -> dict[str, object]:
     # Read the process variables supplied to this job.
@@ -124,6 +131,42 @@ async def validate_product(job: ConnectedJobContext) -> dict[str, object]:
     return {
         "isValid": is_valid,
         "validationErrors": errors,
+    }
+
+
+async def calculate_refund_quantity(job: ConnectedJobContext) -> dict[str, object]:
+    # Read the process variables supplied to this job.
+    variables = job.variables.to_dict()
+    product_id = variables.get("productId")
+    order_id = variables.get("orderId")
+    removed_quantity = variables.get("removedQuantity", 0)
+
+    # Reject the job if no product ID or order ID was supplied.
+    if not isinstance(product_id, str) or not product_id.strip():
+        raise ValueError("productId must be a non-empty string")
+    if not isinstance(order_id, str) or not order_id.strip():
+        raise ValueError("orderId must be a non-empty string")
+
+    # Look up the product price in pence (e.g. 200 = £2.00).
+    product = PRODUCTS.get(product_id, {})
+    price_pence = product.get("price", 0)
+
+    # Refund for this order = number of items removed x price.
+    refund_pence = removed_quantity * price_pence
+
+    # Take the refund off the producer's next weekly payment.
+    PRODUCER_DEDUCTIONS[product_id] = PRODUCER_DEDUCTIONS.get(product_id, 0) + refund_pence
+
+    # Short delay to simulate the calculation without blocking other workers.
+    await asyncio.sleep(1)
+
+    job.log.info(f"Refund for order {order_id}: {removed_quantity} x {price_pence}p = {refund_pence}p")
+
+    # Return what the payment step needs.
+    return {
+        "orderId": order_id,
+        "refundAmount": refund_pence,
+        "recipient": ORDER_CUSTOMERS.get(order_id, "unknown customer"),
     }
 
 # async def process_payment(job: ConnectedJobContext) -> dict[str, object]:
@@ -305,6 +348,17 @@ def register_workers(client: CamundaAsyncClient) -> None:
             worker_name="marketplace-add-organic-tag",
         ),
         callback=add_organic_tag,
+        execution_strategy="async",
+    ),
+
+    client.create_job_worker(
+        config=WorkerConfig(
+            job_type="CalculateRefundQuantity",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="marketplace-calculate-refund-quantity",
+        ),
+        callback=calculate_refund_quantity,
         execution_strategy="async",
     ),
  
