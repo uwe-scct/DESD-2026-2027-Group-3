@@ -1,5 +1,6 @@
 import asyncio
 import uuid
+from datetime import date
 
 from camunda_orchestration_sdk import (
     CamundaAsyncClient,
@@ -10,7 +11,8 @@ from camunda_orchestration_sdk import (
     WorkerConfig,
 )
 
-# Fake store, pending database.
+
+# Fake store, pending database(if wer are using it?).
 PRODUCTS = {}
 
 async def publish_listing(job: ConnectedJobContext) -> dict[str, object]:
@@ -60,6 +62,68 @@ async def delete_listing(job: ConnectedJobContext) -> dict[str, object]:
     return {
         "productId": product_id,
         "listingStatus": "DELETED",
+    }
+    # Field keys from the "Add item information" form (add-item-information-0h8qfup).
+
+REQUIRED_FIELDS = [
+    "productName", "productDescription", "price", "stockQuantity",
+    "productCategory", "unit", "availableFrom", "availableTo",
+    "farmOrigin", "farmPostcode",
+]
+ALLOWED_CATEGORIES = ["fruit", "vegetables", "dairy", "bakery", "seasonal", "preserves"]
+ALLOWED_UNITS = ["kg", "each"]
+
+async def validate_product(job: ConnectedJobContext) -> dict[str, object]:
+    # Read the process variables supplied to this job.
+    variables = job.variables.to_dict()
+    errors = []
+
+    # 1. Every required field must be filled in.
+    for field in REQUIRED_FIELDS:
+        value = variables.get(field)
+        if value is None or str(value).strip() == "":
+            errors.append(f"{field} is required")
+
+    # 2. Price must be a number above 0.
+    price = variables.get("price")
+    if price is not None and (not isinstance(price, (int, float)) or price <= 0):
+        errors.append("price must be more than 0")
+
+    # 3. Stock must be a whole number, 0 or more.
+    stock = variables.get("stockQuantity")
+    if stock is not None and (not isinstance(stock, (int, float)) or stock < 0 or stock != int(stock)):
+        errors.append("stockQuantity must be a whole number, 0 or more")
+
+    # 4. Category and unit must be values the marketplace accepts.
+    category = variables.get("productCategory")
+    if category and category not in ALLOWED_CATEGORIES:
+        errors.append("productCategory must be one of: " + ", ".join(ALLOWED_CATEGORIES))
+
+    unit = variables.get("unit")
+    if unit and unit not in ALLOWED_UNITS:
+        errors.append("unit must be one of: " + ", ".join(ALLOWED_UNITS))
+
+    # 5. "Available until" can't be before "Available from".
+    available_from = variables.get("availableFrom")
+    available_to = variables.get("availableTo")
+    if available_from and available_to and date.fromisoformat(available_to) < date.fromisoformat(available_from):
+        errors.append("availableTo must not be before availableFrom")
+
+    # 6. Best-before must be after the harvest date, and not already passed.
+    harvest = variables.get("harvestDate")
+    best_before = variables.get("bestBeforeDate")
+    if harvest and best_before and date.fromisoformat(best_before) <= date.fromisoformat(harvest):
+        errors.append("bestBeforeDate must be after harvestDate")
+    if best_before and date.fromisoformat(best_before) < date.today():
+        errors.append("bestBeforeDate is already in the past")
+
+    is_valid = len(errors) == 0
+    job.log.info(f"Validation for {variables.get('productName')}: valid={is_valid}, errors={errors}")
+
+    # Return the result for the "Details valid?" gateway, and the reasons for the producer.
+    return {
+        "isValid": is_valid,
+        "validationErrors": errors,
     }
 
 # async def process_payment(job: ConnectedJobContext) -> dict[str, object]:
@@ -195,6 +259,19 @@ def register_workers(client: CamundaAsyncClient) -> None:
         callback=delete_listing,
         execution_strategy="async",
     ),
+    
+    client.create_job_worker(
+        config=WorkerConfig(
+            # Match the Type field on the Coffee Shop message throw event.
+            job_type="validate-product",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="marketplace-validate-product",
+        ),
+        callback=validate_product,
+        execution_strategy="async",
+    ),
+ 
     # client.create_job_worker(
     #     config=WorkerConfig(
     #         # Match the job type on the Customer message throw event.

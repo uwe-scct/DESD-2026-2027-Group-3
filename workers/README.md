@@ -64,11 +64,23 @@ Workers registered. Waiting for Camunda jobs...
 - Might have to email Dilshan
 
 
--integrating python for service tasks - Zac
+integrating python for service tasks - Zac
 What I did (3/12/26)
 - added delete_listing worker which mark the item as delete, without removing the actual item for tracebility. 
 
 
+integrating python for service tasks - Zac
+What I did (3/12/26)
+- added validate_product worker which reads thee form answers (productName, price, stockQuality, etc) and chekc with the rules
+    - Every required field must be filled in.
+    - Price must be a number above 0.
+    - Stock must be a whole number, 0 or more.
+    - Category and unit must be values the marketplace accepts.
+    - "Available until" can't be before "Available from".
+    - Best-before must be after the harvest date, and not already passed.
+And collect every problems it can find into a list.
+If there is not problem isValid: true
+If there is a problem isValid: flase and validationErros: the list of problmes.
 
 
 
