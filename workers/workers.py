@@ -234,6 +234,31 @@ async def validate_product(job: ConnectedJobContext) -> dict[str, object]:
 #     # Set this variable in the sending Customer process.
 #     return {"refundRequestSent": True}
 
+async def add_organic_tag(job: ConnectedJobContext) -> dict[str, object]:
+    # read the process variables
+    variables = job.variables.to_dict()
+    product_id = variables.get("productId")
+    #validate the input
+    if not isinstance(product_id, str) or not product_id.strip():
+        raise ValueError("productId must be a non-empty string")
+    if variables.get("Organic") is not True:
+        raise ValueError("AddOrganicTag reached but Organic is not true")
+    # tag the product
+    product = PRODUCTS.setdefault(product_id, {})
+    tags = product.setdefault("tags", [])
+    #logs
+    if "organic" not in tags:
+        tags.append("organic")
+        job.log.info(f"Organic tag added for {product_id}")
+    else:
+        job.log.info(f"{product_id} already tagged organic")
+
+    return {
+        "productId": product_id,
+        "organicTagged": True,
+        "tags": tags,
+    }
+
 def register_workers(client: CamundaAsyncClient) -> None:
     client.create_job_worker(
         config=WorkerConfig(
@@ -269,6 +294,17 @@ def register_workers(client: CamundaAsyncClient) -> None:
             worker_name="marketplace-validate-product",
         ),
         callback=validate_product,
+        execution_strategy="async",
+    ),
+
+    client.create_job_worker(
+        config=WorkerConfig(
+            job_type="AddOrganicTag",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="marketplace-add-organic-tag",
+        ),
+        callback=add_organic_tag,
         execution_strategy="async",
     ),
  
