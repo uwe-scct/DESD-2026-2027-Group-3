@@ -66,6 +66,60 @@ async def send_request_products(job: ConnectedJobContext) -> dict[str, object]:
     )
     job.log.info(f"[PRODUCER] sent request for inventory")
     return {"producerId": v["producerId"]}
+
+async def send_update_inventory_request(job: ConnectedJobContext) -> dict[str, object]:
+    v = job.variables.to_dict()
+    selectedProduct = v["selectedProduct"]
+    await job.client.publish_message(
+        data = MessagePublicationRequest(
+            name = "requestInventoryUpdate",
+            correlation_key=selectedProduct["productId"],
+            time_to_live=30_000,
+            variables=MessagePublicationRequestVariables.from_dict({
+                "productId": selectedProduct["productId"],
+                "selectedProduct": selectedProduct,
+            })
+        )
+    )
+    job.log.info(f"[PRODUCER] sent request to update details for product ({selectedProduct["productId"]})")
+    return {"productId": selectedProduct["productId"], "selectedProduct": selectedProduct}
+
+async def send_add_inventory_request(job: ConnectedJobContext) -> dict[str, object]:
+    v = job.variables.to_dict()
+    selectedProduct = v["selectedProduct"]
+    id = f"{max((int(k) for k in PRODUCTS), default=0) + 1:03d}"
+    selectedProduct["productId"] = id
+    await job.client.publish_message(
+        data=MessagePublicationRequest(
+            name="requestInventoryAddition",
+            correlation_key=selectedProduct["productId"],
+            time_to_live=30_000,
+            variables=MessagePublicationRequestVariables.from_dict({
+                "productId": selectedProduct["productId"],
+                "selectedProduct": selectedProduct,
+            })
+        )
+    )
+    job.log.info(f"[PRODUCER] sent request to add new product ({selectedProduct["productId"]})")
+    return {"productId": selectedProduct["productId"], "selectedProduct": selectedProduct}
+
+async def send_organic_certification_proof(job: ConnectedJobContext) -> dict[str, object]:
+    v = job.variables.to_dict()
+    await job.client.publish_message(
+        data = MessagePublicationRequest(
+            name = "sendOrganicCertificationProof",
+            correlation_key=v["productId"],
+            time_to_live=30_000,
+            variables=MessagePublicationRequestVariables.from_dict({
+                "productId": v["productId"],
+                "certificateExpiryDate": v["certificateExpiryDate"],
+                "certificationProof": v["certificationProof"],
+            })
+        )
+    )
+    job.log.info(f"[PRODUCER] sent organic certifications for product ({v['productId']})")
+    return {"productId": v["productId"], "certificateExpiryDate": v["certificateExpiryDate"], "certificationProof": v["certificationProof"]}
+
 #-------------MARKETPLACE------------------------------------------------
 #-------------MESSAGING TASKS--------------------------------------------
 async def send_product_deleted(job: ConnectedJobContext) -> dict[str, object]:
@@ -163,8 +217,70 @@ async def send_marketplace_producer_products(job: ConnectedJobContext) -> dict[s
     job.log.info("[MARKETPLACE] sent product list to [PRODUCER]")
     return {"producerId": v["producerId"]}
 
+async def send_request_organic_proof(job: ConnectedJobContext) -> dict[str, object]:
+    v = job.variables.to_dict()
+    await job.client.publish_message(
+        data = MessagePublicationRequest(
+            name = "requestOrganicCertificate",
+            correlation_key=v["productId"],
+            time_to_live=30_000,
+            variables=MessagePublicationRequestVariables.from_dict({
+                "productId": v["productId"]
+            })
+        )
+    )
+    job.log.info(f"[MARKETPLACE] sent request for organic certification proof for product ({v["productId"]})")
+    return {"productId": v["productId"]}
 
+async def send_processing_confirmation(job: ConnectedJobContext) -> dict[str, object]:
+    v = job.variables.to_dict()
+    await job.client.publish_message(
+        data = MessagePublicationRequest(
+            name = "sendProcessingConfirmation",
+            correlation_key=v["productId"],
+            time_to_live=30_000,
+            variables=MessagePublicationRequestVariables.from_dict({
+                "productId": v["productId"]
+            })
+        )
+    )
+    job.log.info(f"[MARKETPLACE] sent processing confirmation for product ({v['productId']})")
+    return {"productId":v["productId"]}
 
+async def send_request_organic_verification(job: ConnectedJobContext) -> dict[str, object]:
+    v = job.variables.to_dict()
+    await job.client.publish_message(
+        data = MessagePublicationRequest(
+            name = "sendOrganicVerification",
+            correlation_key=v["productId"],
+            time_to_live=30_000,
+            variables=MessagePublicationRequestVariables.from_dict({
+                "productId": v["productId"],
+                "certificateExpiryDate": v["certificateExpiryDate"],
+                "certificationProof": v["certificationProof"]
+            })
+        )
+    )
+    job.log.info(f"[MARKETPLACE] sent product ({v["productId"]}) details for verification")
+    return {"productId": v["productId"], "certificateExpiryDate": v["certificateExpiryDate"], "certificationProof": v["certificationProof"]}
+
+async def send_verification_status(job: ConnectedJobContext) -> dict[str, object]:
+    v = job.variables.to_dict()
+    await job.client.publish_message(
+        data=MessagePublicationRequest(
+            name="sendOrganicStatus",
+            correlation_key=v["productId"],
+            time_to_live=30_000,
+            variables=MessagePublicationRequestVariables.from_dict({
+                "productId": v["productId"],
+                "certificateExpiryDate": v["certificateExpiryDate"],
+                "certificationProof": v["certificationProof"],
+                "certificationStatus": v["certificationStatus"]
+            })
+        )
+    )
+    job.log.info(f"[MARKETPLACE] sent product ({v["productId"]}) organic verification status to [PRODUCER]")
+    return {"productId": v["productId"],"certificateExpiryDate": v["certificateExpiryDate"],"certificationProof": v["certificationProof"],"certificationStatus": v["certificationStatus"]}
   
 #-------------SERVICE TASKS----------------------------------------------
 async def publish_listing(job: ConnectedJobContext) -> dict[str, object]:
@@ -471,6 +587,36 @@ def register_workers(client: CamundaAsyncClient) -> None:
         execution_strategy="async"
 
     )
+    client.create_job_worker(
+        config=WorkerConfig(
+            job_type="producer-send-update",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="producer-send-update",
+        ),
+        callback=send_update_inventory_request,
+        execution_strategy="async"
+    )
+    client.create_job_worker(
+        config=WorkerConfig(
+            job_type ="producer-send-add",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="producer-send-add"
+        ),
+        callback=send_add_inventory_request,
+        execution_strategy="async"
+    )
+    client.create_job_worker(
+        config=WorkerConfig(
+            job_type = "producer-send-organic-certification",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="producer-send-organic-certification"
+        ),
+        callback=send_organic_certification_proof,
+        execution_strategy="async"
+    )
     #--------------------MARKETPLACE-------------------------------
     #--------------------SEND/RECEIVE TASKS------------------------
     client.create_job_worker(
@@ -514,6 +660,46 @@ def register_workers(client: CamundaAsyncClient) -> None:
             worker_name="marketplace-send-producer-products",
         ),
         callback=send_marketplace_producer_products,
+        execution_strategy="async"
+    )
+    client.create_job_worker(
+        config=WorkerConfig(
+            job_type="marketplace-request-organic-proof",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="marketplace-request-organic-proof"
+        ),
+        callback=send_request_organic_verification,
+        execution_strategy="async"
+    )
+    client.create_job_worker(
+        config=WorkerConfig(
+            job_type="marketplace-send-item-processing",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="marketplace-send-item-processing"
+        ),
+        callback=send_processing_confirmation,
+        execution_strategy="async"
+    )
+    client.create_job_worker(
+        config=WorkerConfig(
+            job_type="marketplace-request-organic-certification",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="marketplace-request-organic-proof"
+        ),
+        callback=send_request_organic_verification,
+        execution_strategy="async"
+    )
+    client.create_job_worker(
+        config=WorkerConfig(
+            job_type="marketplace-send-verification-results",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="marketplace-send-verificiation-results"
+        ),
+        callback=send_verification_status,
         execution_strategy="async"
     )
     #--------------------SERVICE TASKS-----------------------------
