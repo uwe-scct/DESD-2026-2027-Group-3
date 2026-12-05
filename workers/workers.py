@@ -21,9 +21,9 @@ PRODUCER_DEDUCTIONS = {}
 #TEST
 PRODUCTS = {"001": {"name":"flour", "description":"Bristol's award winning plain flour!", "price": 200, "quantity": 10, "availabilityStart":"01/12/2026", "availabilityEnd": "01/01/2027", "status": "LIVE"}}
 # Fake data for order contents
-ORDERS = {"001": ["001", "002", "002"], "002":["001"]} #ORDERS[orderID] = [item1, item2, item2, item3, .....]
+ORDERS = {"001": {"001": 2, "002": 1}, "002":{"002":1}} #ORDERS[orderID] = [item1, item2, item2, item3, .....]
 TRANSACTIONS = {} #TRANSACTIONS[transactionId] = {"sender": "....", "recipient": "....", "quantity", "datetime": "ddmmyyyy - hh:mm"}
-
+PRODUCERS = {"P1":["001"]}
 
 #-------------PRODUCER---------------------------------------------------
 #-------------MESSAGING TASKS--------------------------------------------
@@ -33,11 +33,12 @@ async def send_delete_product(job: ConnectedJobContext) -> dict[str, object]:
     await job.client.publish_message(
         data=MessagePublicationRequest(
             name="deleteProduct",
-            correlation_key=f"Delete-{v["productId"]}",
+            correlation_key=v["productId"],
             time_to_live=30_000,
             variables = MessagePublicationRequestVariables.from_dict({
                 "productId": v["productId"],
-                "deletedProductOrderFulfillment": v["deletedProductOrderFulfillment"].lower()
+                "deletedProductOrderFulfillment": v["deletedProductOrderFulfillment"].lower(),
+                "orderChange": "delete"
             })
         )
     )
@@ -45,6 +46,20 @@ async def send_delete_product(job: ConnectedJobContext) -> dict[str, object]:
     return {"productId": v["productId"],
             "status": "success"}
 
+async def send_request_products(job: ConnectedJobContext) -> dict[str, object]:
+    v=job.variables.to_dict()
+    await job.client.publish_message(
+        data=MessagePublicationRequest(
+            name="requestProducts",
+            correlation_key=v["producerId"],
+            time_to_live=30_000,
+            variables = MessagePublicationRequestVariables.from_dict({
+                "producerId":v["producerId"]
+            })
+        )
+    )
+    job.log.info(f"[PRODUCER] sent request for inventory")
+    return {"producerId": v["producerId"]}
 #-------------MARKETPLACE------------------------------------------------
 #-------------MESSAGING TASKS--------------------------------------------
 async def send_product_deleted(job: ConnectedJobContext) -> dict[str, object]:
@@ -64,6 +79,78 @@ async def send_product_deleted(job: ConnectedJobContext) -> dict[str, object]:
     job.log.info(f"[MARKETPLACE] sent {v["productId"]} completion status to [PRODUCER]")
     return {"productId": v["productId"],
             "status": "success"}
+
+async def send_request_refund_to_customer(job: ConnectedJobContext) -> dict[str, object]:
+    v = job.variables.to_dict()
+    await job.client.publish_message(
+        data=MessagePublicationRequest(
+            name="requestRefundToCustomer",
+            correlation_key=v["orderId"],
+            time_to_live=30_000,
+            variables=MessagePublicationRequestVariables.from_dict(
+                {
+                    "recipient": ORDER_CUSTOMERS[v["orderId"]],
+                    "refundAmount": v["refundAmount"],
+                    "orderId": v["orderId"]
+
+                }
+            )
+        )
+    )
+    job.log.info(f"[MARKETPLACE] sent refund request for Customer {ORDER_CUSTOMERS[v["orderId"]]} of quantity £{v["refundAmount"]/100:.2f}")
+
+async def send_customer_refund_notification(job: ConnectedJobContext) -> dict[str, object]:
+    v = job.variables.to_dict()
+    await job.client.publish_message(
+        data=MessagePublicationRequest(
+            name="sendCustomerRefundConfirmation",
+            correlation_key=v["orderId"],
+            time_to_live=30_000,
+            variables=MessagePublicationRequestVariables.from_dict(
+                {
+                    "recipient": v["recipient"],
+                    "transactionId": v["transactionId"],
+                    "transactionTime": v["transactionTime"],
+                    "transactionStatus": v["transactionStatus"],
+                }
+            )
+        )
+    )
+
+async def send_marketplace_producer_products(job: ConnectedJobContext) -> dict[str, object]:
+    v = job.variables.to_dict()
+    producer_products = list(PRODUCERS.get(v["producerId"]))
+    output_list = []
+    for product in producer_products:
+        product_entry = PRODUCTS[product]
+        if product_entry["status"]!="deleted":
+            output_list.append({
+                "productId": product,
+                "name": product_entry["name"],
+                "description": product_entry["description"],
+                "price": product_entry["price"],
+                "quantity": product_entry["quantity"],
+                "availabilityStart": product_entry["availabilityStart"],
+                "availabilityEnd": product_entry["availabilityEnd"],
+                "status": product_entry["status"]
+            })
+    print(output_list)
+    await job.client.publish_message(
+            data=MessagePublicationRequest(
+                name="receiveProducts",
+                correlation_key=v["producerId"],
+                time_to_live=30_000,
+                variables=MessagePublicationRequestVariables.from_dict({
+                    "products": output_list
+                })
+            )
+        )
+    job.log.info("[MARKETPLACE] sent product list to [PRODUCER]")
+    return {"producerId": v["producerId"]}
+
+
+
+  
 #-------------SERVICE TASKS----------------------------------------------
 async def publish_listing(job: ConnectedJobContext) -> dict[str, object]:
     # Read the process variables supplied to this job.
@@ -182,8 +269,7 @@ async def calculate_refund_quantity(job: ConnectedJobContext) -> dict[str, objec
     variables = job.variables.to_dict()
     product_id = variables.get("productId")
     order_id = variables.get("orderId")
-    removed_quantity = variables.get("removedQuantity", 0)
-
+    removed_quantity = variables.get("productQuantity")
     # Reject the job if no product ID or order ID was supplied.
     if not isinstance(product_id, str) or not product_id.strip():
         raise ValueError("productId must be a non-empty string")
@@ -210,6 +296,7 @@ async def calculate_refund_quantity(job: ConnectedJobContext) -> dict[str, objec
         "orderId": order_id,
         "refundAmount": refund_pence,
         "recipient": ORDER_CUSTOMERS.get(order_id, "unknown customer"),
+        "productId": product_id
     }
 
 async def add_organic_tag(job: ConnectedJobContext) -> dict[str, object]:
@@ -251,7 +338,7 @@ async def check_for_orders_with_item(job: ConnectedJobContext) -> dict[str, obje
     order_ids=[]
 
     for order in ORDERS.keys():
-        if product_id in ORDERS[order]:
+        if product_id in ORDERS[order].keys():
             order_ids.append(order)
 
     await asyncio.sleep(1)
@@ -274,7 +361,8 @@ async def update_order_information(job:ConnectedJobContext) -> dict[str, object]
         raise ValueError("productId and orderId must be non empty strings")
 
     order = ORDERS[order_id]
-    ORDERS[order_id] = order.remove(product_id)
+    quantity = order[product_id]
+    ORDERS[order_id] = order.pop(product_id)
 
     await asyncio.sleep(1)
 
@@ -284,22 +372,46 @@ async def update_order_information(job:ConnectedJobContext) -> dict[str, object]
         "productId": product_id,
         "orderId": order_id,
         "orderStatus": "Updated",
+        "productQuantity": quantity,
     }
 
+#---------------PAYMENT----------------------------------------------
+#---------------MESSAGING TASKS--------------------------------------
+async def send_refund_confirmation(job: ConnectedJobContext) ->dict[str, object]:
+    v=job.variables.to_dict()
+    await job.client.publish_message(
+        data=MessagePublicationRequest(
+            name="refundConfirmation",
+            correlation_key=v["orderId"],
+            time_to_live=30_000,
+            variables=MessagePublicationRequestVariables.from_dict(
+                {
+                    "transactionId": v["transactionId"],
+                    "transactionTime": v["transactionTime"],
+                    "transactionQuantity": v["transactionQuantity"],
+                    "transactionRecipient": v["transactionRecipient"],
+                    "transactionStatus": v["transactionStatus"],
+
+                }
+            )
+        )
+    )
+    job.log.info(f"[PAYMENT] sent refund confirmation for orderId ({v['orderId']}), with transaction time {v["transactionTime"]}")
+#---------------SERVICE TASKS----------------------------------------
 async def simulate_payment(job: ConnectedJobContext) -> dict[str, object]:
     #read the process variables supplied
     variables = job.variables.to_dict()
-    quantity_pence = variables.get("quantity")
+    quantity_pence = variables.get("refundAmount")
     sender = "BRISTOL FARM MARKETPLACE"
     client = variables.get("recipient")
+    print(quantity_pence)
 
     if isinstance(quantity_pence, bool) or not isinstance(quantity_pence, (int)) or quantity_pence<=0:
         raise ValueError("quantity must be a float")
 
     quantity_pounds = quantity_pence/100
 
-    most_recent = TRANSACTIONS.keys()[-1]
-    transaction_id = most_recent+1
+    transaction_id = max(TRANSACTIONS, default=0)+1
 
     transaction_time = datetime.now().strftime("%d%m%Y %H:%M")
 
@@ -320,6 +432,76 @@ async def simulate_payment(job: ConnectedJobContext) -> dict[str, object]:
 
 #--------------REGISTER WORKERS-----------------------------------------
 def register_workers(client: CamundaAsyncClient) -> None:
+    #--------------------PRODUCER---------------------------------
+    #--------------------SEND/RECEIVE TASKS-----------------------
+    client.create_job_worker(
+        config=WorkerConfig(
+            job_type="producer-send-deletion",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="producer-send-deletion"
+        ),
+        callback=send_delete_product,
+        execution_strategy="async"
+
+    )
+    client.create_job_worker(
+        config=WorkerConfig(
+            job_type="producer-send-request-products",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="producer-send-request-products",
+        ),
+        callback=send_request_products,
+        execution_strategy="async"
+
+    )
+    #--------------------MARKETPLACE-------------------------------
+    #--------------------SEND/RECEIVE TASKS------------------------
+    client.create_job_worker(
+        config = WorkerConfig(
+            job_type="marketplace-send-deletion-status",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="marketplace-send-deletion-status"
+        ),
+        callback=send_product_deleted,
+        execution_strategy="async"
+
+    )
+    client.create_job_worker(
+        config=WorkerConfig(
+            job_type="send-request-refund-processing",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="marketplace-send-request-refund-processing"
+        ),
+        callback=send_request_refund_to_customer,
+        execution_strategy="async"
+
+    )
+    client.create_job_worker(
+        config=WorkerConfig(
+            job_type="marketplace-send-customer-refund-notification",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="marketplace-send-customer-refund-notification"
+        ),
+        callback=send_customer_refund_notification,
+        execution_strategy="async"
+
+    )
+    client.create_job_worker(
+        config=WorkerConfig(
+            job_type="marketplace-send-producer-products",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="marketplace-send-producer-products",
+        ),
+        callback=send_marketplace_producer_products,
+        execution_strategy="async"
+    )
+    #--------------------SERVICE TASKS-----------------------------
     client.create_job_worker(
         config=WorkerConfig(
             # Match the job type configured on the BPMN service task.
@@ -398,12 +580,25 @@ def register_workers(client: CamundaAsyncClient) -> None:
         callback=update_order_information,
         execution_strategy="async",
     ),
+    #----------PAYMENT PROVIDER----------------------
+    #----------MESSAGING TASKS-----------------------
+    client.create_job_worker(
+        config=WorkerConfig(
+            job_type="payment-send-refund-confirmation",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="payment-send-refund-confirmation"
+        ),
+        callback=send_refund_confirmation,
+        execution_strategy="async"
+    )
+    #----------SERVICE TASKS------------------------
     client.create_job_worker(
         config=WorkerConfig(
             job_type="simulate-payment",
             job_timeout_milliseconds=30_000,
             max_concurrent_jobs=5,
-            worker_name="marketplace-simulate-payment"
+            worker_name="payment-simulate-payment"
         ),
         callback=simulate_payment,
         execution_strategy="async",
