@@ -1,6 +1,6 @@
 import asyncio
 import uuid
-from datetime import date
+from datetime import date, datetime
 
 from camunda_orchestration_sdk import (
     CamundaAsyncClient,
@@ -20,8 +20,51 @@ ORDER_CUSTOMERS = {"001": "Alice", "002": "Bob"}
 PRODUCER_DEDUCTIONS = {}
 #TEST
 PRODUCTS = {"001": {"name":"flour", "description":"Bristol's award winning plain flour!", "price": 200, "quantity": 10, "availabilityStart":"01/12/2026", "availabilityEnd": "01/01/2027", "status": "LIVE"}}
+# Fake data for order contents
+ORDERS = {"001": ["001", "002", "002"], "002":["001"]} #ORDERS[orderID] = [item1, item2, item2, item3, .....]
+TRANSACTIONS = {} #TRANSACTIONS[transactionId] = {"sender": "....", "recipient": "....", "quantity", "datetime": "ddmmyyyy - hh:mm"}
 
 
+#-------------PRODUCER---------------------------------------------------
+#-------------MESSAGING TASKS--------------------------------------------
+async def send_delete_product(job: ConnectedJobContext) -> dict[str, object]:
+    v = job.variables.to_dict()
+
+    await job.client.publish_message(
+        data=MessagePublicationRequest(
+            name="deleteProduct",
+            correlation_key=f"Delete-{v["productId"]}",
+            time_to_live=30_000,
+            variables = MessagePublicationRequestVariables.from_dict({
+                "productId": v["productId"],
+                "deletedProductOrderFulfillment": v["deletedProductOrderFulfillment"].lower()
+            })
+        )
+    )
+    job.log.info(f"[PRODUCER] sent {v['productId']} for deletion, with orders to be fulfilled = {v['deletedProductOrderFulfillment']} ")
+    return {"productId": v["productId"],
+            "status": "success"}
+
+#-------------MARKETPLACE------------------------------------------------
+#-------------MESSAGING TASKS--------------------------------------------
+async def send_product_deleted(job: ConnectedJobContext) -> dict[str, object]:
+    v = job.variables.to_dict()
+    await job.client.publish_message(
+        data=MessagePublicationRequest(
+            name="taskCompletionStatus",
+            correlation_key=v["productId"],
+            time_to_live=30_000,
+            variables=MessagePublicationRequestVariables.from_dict({
+                "productId": v["productId"],
+                "task": "item deletion",
+                "status": "success"
+            })
+        )
+    )
+    job.log.info(f"[MARKETPLACE] sent {v["productId"]} completion status to [PRODUCER]")
+    return {"productId": v["productId"],
+            "status": "success"}
+#-------------SERVICE TASKS----------------------------------------------
 async def publish_listing(job: ConnectedJobContext) -> dict[str, object]:
     # Read the process variables supplied to this job.
     variables = job.variables.to_dict()
@@ -169,6 +212,205 @@ async def calculate_refund_quantity(job: ConnectedJobContext) -> dict[str, objec
         "recipient": ORDER_CUSTOMERS.get(order_id, "unknown customer"),
     }
 
+async def add_organic_tag(job: ConnectedJobContext) -> dict[str, object]:
+    # read the process variables
+    variables = job.variables.to_dict()
+    product_id = variables.get("productId")
+    #validate the input
+    if not isinstance(product_id, str) or not product_id.strip():
+        raise ValueError("productId must be a non-empty string")
+    if variables.get("Organic") is not True:
+        raise ValueError("AddOrganicTag reached but Organic is not true")
+    # tag the product
+    product = PRODUCTS.setdefault(product_id, {})
+    tags = product.setdefault("tags", [])
+    #logs
+    if "organic" not in tags:
+        tags.append("organic")
+        job.log.info(f"Organic tag added for {product_id}")
+    else:
+        job.log.info(f"{product_id} already tagged organic")
+
+    return {
+        "productId": product_id,
+        "organicTagged": True,
+        "tags": tags,
+    }
+
+async def check_for_orders_with_item(job: ConnectedJobContext) -> dict[str, object]:
+    #read the process variables supplied
+    variables = job.variables.to_dict()
+    product_id = variables.get("productId")
+
+    #reject the job if no product ID was supplied
+
+    if not isinstance(product_id,str) or not product_id.strip():
+        raise ValueError("productId must be a non empty string")
+
+    #Somewhat inefficient search for the product id in the orders, this woudl realistically be quicker with a database.
+    order_ids=[]
+
+    for order in ORDERS.keys():
+        if product_id in ORDERS[order]:
+            order_ids.append(order)
+
+    await asyncio.sleep(1)
+
+    job.log.info(f"Found {len(order_ids)} orders containing product ({product_id})")
+
+    return {
+        "productId": product_id,
+        "orderIds": order_ids
+    }
+
+async def update_order_information(job:ConnectedJobContext) -> dict[str, object]:
+    #read the process variables supplied
+    variables = job.variables.to_dict()
+    product_id = variables.get("productId")
+    order_id = variables.get("orderId")
+
+    #reject the job if no product ID or order ID was supplied
+    if not isinstance(product_id, str) or not isinstance(order_id, str) or not product_id.strip() or not order_id.strip():
+        raise ValueError("productId and orderId must be non empty strings")
+
+    order = ORDERS[order_id]
+    ORDERS[order_id] = order.remove(product_id)
+
+    await asyncio.sleep(1)
+
+    job.log.info(f"Order ({order_id}) updated, product {product_id} removed")
+
+    return {
+        "productId": product_id,
+        "orderId": order_id,
+        "orderStatus": "Updated",
+    }
+
+async def simulate_payment(job: ConnectedJobContext) -> dict[str, object]:
+    #read the process variables supplied
+    variables = job.variables.to_dict()
+    quantity_pence = variables.get("quantity")
+    sender = "BRISTOL FARM MARKETPLACE"
+    client = variables.get("recipient")
+
+    if isinstance(quantity_pence, bool) or not isinstance(quantity_pence, (int)) or quantity_pence<=0:
+        raise ValueError("quantity must be a float")
+
+    quantity_pounds = quantity_pence/100
+
+    most_recent = TRANSACTIONS.keys()[-1]
+    transaction_id = most_recent+1
+
+    transaction_time = datetime.now().strftime("%d%m%Y %H:%M")
+
+    TRANSACTIONS[transaction_id] = {"sender": sender, "client":client, "quantity": quantity_pence, "datetime": transaction_time}
+
+    asyncio.sleep(1)
+
+    job.log.info(f"Processed payment of £{quantity_pounds} to {client} at {transaction_time}")
+
+    return{
+        "transactionId": transaction_id,
+        "transactionTime": transaction_time,
+        "transactionQuantity": quantity_pence,
+        "transactionRecipient": client,
+        "transactionStatus": "Completed",
+    }
+
+
+#--------------REGISTER WORKERS-----------------------------------------
+def register_workers(client: CamundaAsyncClient) -> None:
+    client.create_job_worker(
+        config=WorkerConfig(
+            # Match the job type configured on the BPMN service task.
+            job_type="publish-listing",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="marketplace-publish-listing",
+        ),
+        # Run this callback each time the worker receives a publish job.
+        callback=publish_listing,
+        execution_strategy="async",
+    ),
+    
+    client.create_job_worker(
+        config=WorkerConfig(
+            # Match the Type field on the Coffee Shop message throw event.
+            job_type="delete-listing",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="marketplace-delete-listing",
+        ),
+        callback=delete_listing,
+        execution_strategy="async",
+    ),
+    
+    client.create_job_worker(
+        config=WorkerConfig(
+            # Match the Type field on the Coffee Shop message throw event.
+            job_type="validate-product",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="marketplace-validate-product",
+        ),
+        callback=validate_product,
+        execution_strategy="async",
+    ),
+
+    client.create_job_worker(
+        config=WorkerConfig(
+            job_type="add-organic-tag",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="marketplace-add-organic-tag",
+        ),
+        callback=add_organic_tag,
+        execution_strategy="async",
+    ),
+
+    client.create_job_worker(
+        config=WorkerConfig(
+            job_type="calculate-refund-quantity",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="marketplace-calculate-refund-quantity",
+        ),
+        callback=calculate_refund_quantity,
+        execution_strategy="async",
+    ),
+    client.create_job_worker(
+        config=WorkerConfig(
+            job_type="check-for-orders-with-item",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="marketplace-check-for-orders-with-item",
+        ),
+        callback=check_for_orders_with_item,
+        execution_strategy="async",
+    ),
+    client.create_job_worker(
+        config=WorkerConfig(
+            job_type="update-order-information",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="marketplace-update-order-information",
+        ),
+        callback=update_order_information,
+        execution_strategy="async",
+    ),
+    client.create_job_worker(
+        config=WorkerConfig(
+            job_type="simulate-payment",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="marketplace-simulate-payment"
+        ),
+        callback=simulate_payment,
+        execution_strategy="async",
+    ),
+    
+
+
 # async def process_payment(job: ConnectedJobContext) -> dict[str, object]:
 #     # Read the process variables supplied to this job.
 #     variables = job.variables.to_dict()
@@ -276,110 +518,3 @@ async def calculate_refund_quantity(job: ConnectedJobContext) -> dict[str, objec
 
 #     # Set this variable in the sending Customer process.
 #     return {"refundRequestSent": True}
-
-async def add_organic_tag(job: ConnectedJobContext) -> dict[str, object]:
-    # read the process variables
-    variables = job.variables.to_dict()
-    product_id = variables.get("productId")
-    #validate the input
-    if not isinstance(product_id, str) or not product_id.strip():
-        raise ValueError("productId must be a non-empty string")
-    if variables.get("Organic") is not True:
-        raise ValueError("AddOrganicTag reached but Organic is not true")
-    # tag the product
-    product = PRODUCTS.setdefault(product_id, {})
-    tags = product.setdefault("tags", [])
-    #logs
-    if "organic" not in tags:
-        tags.append("organic")
-        job.log.info(f"Organic tag added for {product_id}")
-    else:
-        job.log.info(f"{product_id} already tagged organic")
-
-    return {
-        "productId": product_id,
-        "organicTagged": True,
-        "tags": tags,
-    }
-
-def register_workers(client: CamundaAsyncClient) -> None:
-    client.create_job_worker(
-        config=WorkerConfig(
-            # Match the job type configured on the BPMN service task.
-            job_type="PublishListing",
-            job_timeout_milliseconds=30_000,
-            max_concurrent_jobs=5,
-            worker_name="marketplace-publish-listing",
-        ),
-        # Run this callback each time the worker receives a publish job.
-        callback=publish_listing,
-        execution_strategy="async",
-    ),
-    
-    client.create_job_worker(
-        config=WorkerConfig(
-            # Match the Type field on the Coffee Shop message throw event.
-            job_type="DeleteListing",
-            job_timeout_milliseconds=30_000,
-            max_concurrent_jobs=5,
-            worker_name="marketplace-delete-listing",
-        ),
-        callback=delete_listing,
-        execution_strategy="async",
-    ),
-    
-    client.create_job_worker(
-        config=WorkerConfig(
-            # Match the Type field on the Coffee Shop message throw event.
-            job_type="ValidateProduct",
-            job_timeout_milliseconds=30_000,
-            max_concurrent_jobs=5,
-            worker_name="marketplace-validate-product",
-        ),
-        callback=validate_product,
-        execution_strategy="async",
-    ),
-
-    client.create_job_worker(
-        config=WorkerConfig(
-            job_type="AddOrganicTag",
-            job_timeout_milliseconds=30_000,
-            max_concurrent_jobs=5,
-            worker_name="marketplace-add-organic-tag",
-        ),
-        callback=add_organic_tag,
-        execution_strategy="async",
-    ),
-
-    client.create_job_worker(
-        config=WorkerConfig(
-            job_type="CalculateRefundQuantity",
-            job_timeout_milliseconds=30_000,
-            max_concurrent_jobs=5,
-            worker_name="marketplace-calculate-refund-quantity",
-        ),
-        callback=calculate_refund_quantity,
-        execution_strategy="async",
-    ),
- 
-    # client.create_job_worker(
-    #     config=WorkerConfig(
-    #         # Match the job type on the Customer message throw event.
-    #         job_type="send_request_for_refund",
-    #         job_timeout_milliseconds=30_000,
-    #         max_concurrent_jobs=5,
-    #         worker_name="coffee-request-refund-notification",
-    #     ),
-    #     callback=send_request_for_refund,
-    #     execution_strategy="async",
-    # ),
-    # client.create_job_worker(
-    #     config=WorkerConfig(
-    #         job_type="generate-order",
-    #         job_timeout_milliseconds=30_000,
-    #         max_concurrent_jobs=5,
-    #         worker_name="coffee-generate-order",
-    #     ),
-    #     callback=generate_order_number,
-    #     execution_strategy="async",
-    # )
