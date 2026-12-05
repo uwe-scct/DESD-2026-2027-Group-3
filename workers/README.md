@@ -94,4 +94,4 @@ Testing
 - Full refund loop test (inside "Process refund for each affected order") to follow once the delete-path workers are merged.
 
 
-{"productId": "P001", "productName": "Carrots"}
+{"productId": "P001", "productName": "Carrots"}{"productId": "P1"}

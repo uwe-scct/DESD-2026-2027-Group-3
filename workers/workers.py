@@ -33,7 +33,7 @@ async def send_delete_product(job: ConnectedJobContext) -> dict[str, object]:
     await job.client.publish_message(
         data=MessagePublicationRequest(
             name="deleteProduct",
-            correlation_key=f"Delete-{v["productId"]}",
+            correlation_key=f"Delete-{v['productId']}",
             time_to_live=30_000,
             variables = MessagePublicationRequestVariables.from_dict({
                 "productId": v["productId"],
@@ -61,7 +61,7 @@ async def send_product_deleted(job: ConnectedJobContext) -> dict[str, object]:
             })
         )
     )
-    job.log.info(f"[MARKETPLACE] sent {v["productId"]} completion status to [PRODUCER]")
+    job.log.info(f"[MARKETPLACE] sent {v['productId']} completion status to [PRODUCER]")
     return {"productId": v["productId"],
             "status": "success"}
 #-------------SERVICE TASKS----------------------------------------------
