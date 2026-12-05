@@ -19,7 +19,13 @@ ORDER_CUSTOMERS = {"001": "Alice", "002": "Bob"}
 # Fake data for producer deductions. (Refunds taken off each product's producer at the next weekly payment (in pence).)
 PRODUCER_DEDUCTIONS = {}
 #TEST
-PRODUCTS = {"001": {"name":"flour", "description":"Bristol's award winning plain flour!", "price": 200, "quantity": 10, "availabilityStart":"01/12/2026", "availabilityEnd": "01/01/2027", "status": "LIVE"}}
+PRODUCTS = {"001": {"name":"Plain Flour", "description":"Bristol's award winning plain flour!", "price": 200,
+                     "quantity": 10, "availabilityStart":"01/12/2026", "availabilityEnd": "01/01/2027",
+                       "status": "LIVE", "category":"bakery", "unit": "per kg", "farmOrigin": "UWE",
+                         "farmPostcode": "XXXX XXX", "harvestDate": "01/01/2026", "bestBefore":"01/01/2027", 
+                         "allergens" : {"peanut": False},
+                         "organicProduction": "yes",
+                         "organicCertification": {"certifyingBody": "soil-association", "certificationNumber": "AA12B", "methods": "No weed killer used."}}}
 # Fake data for order contents
 ORDERS = {"001": {"001": 2, "002": 1}, "002":{"002":1}} #ORDERS[orderID] = [item1, item2, item2, item3, .....]
 TRANSACTIONS = {} #TRANSACTIONS[transactionId] = {"sender": "....", "recipient": "....", "quantity", "datetime": "ddmmyyyy - hh:mm"}
@@ -132,7 +138,16 @@ async def send_marketplace_producer_products(job: ConnectedJobContext) -> dict[s
                 "quantity": product_entry["quantity"],
                 "availabilityStart": product_entry["availabilityStart"],
                 "availabilityEnd": product_entry["availabilityEnd"],
-                "status": product_entry["status"]
+                "status": product_entry["status"],
+                "category": product_entry["category"],
+                "unit": product_entry["unit"],
+                "farmOrigin": product_entry["farmOrigin"],
+                "farmPostcode": product_entry["farmPostcode"],
+                "harvestDate": product_entry["harvestDate"],
+                "bestBefore": product_entry["bestBefore"],
+                "allergens": product_entry["allergens"],
+                "organicProduction": product_entry["organicProduction"],
+                "organicCertification": product_entry["organicCertification"]
             })
     print(output_list)
     await job.client.publish_message(
