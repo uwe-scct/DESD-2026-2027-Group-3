@@ -378,8 +378,7 @@ async def publish_listing(job: ConnectedJobContext) -> dict[str, object]:
         "productId": product_id,
         "listingStatus": "LIVE",
     }
-    
-    
+     
 async def delete_listing(job: ConnectedJobContext) -> dict[str, object]:
     # Read the process variables supplied to this job.
     variables = job.variables.to_dict()
@@ -405,6 +404,45 @@ async def delete_listing(job: ConnectedJobContext) -> dict[str, object]:
         "listingStatus": "DELETED",
     }
     # Field keys from the "Add item information" form (add-item-information-0h8qfup).
+
+ARCHIVED_LISTINGS: dict[str, list] = {}
+
+async def archive_listing(job: ConnectedJobContext) -> dict[str, object]:
+    variables = job.variables.to_dict()
+    product_id = variables.get("productId")
+
+    # ensure a product ID is passed
+    if not isinstance(product_id, str) or not product_id.strip():
+        raise ValueError("productId must be a non-empty string")
+
+    # check product ID exists
+    product = PRODUCTS.get(product_id)
+    if product is None:
+        raise ValueError(f"product {product_id} does not exist, cannot archive it")
+
+    # add product to archived listings
+    archived_copy = dict(product)
+    archived_copy["archivedAt"] = datetime.now().strftime("%d/%m/%Y %H:%M")
+
+    if product_id not in ARCHIVED_LISTINGS:
+        ARCHIVED_LISTINGS[product_id] = []
+
+    ARCHIVED_LISTINGS[product_id].append(archived_copy)
+
+    # change status to archived in PRODUCTS
+    product["status"] = "ARCHIVED"
+
+    await asyncio.sleep(1)
+
+    # log info
+    job.log.info(f"Listing ARCHIVED and hidden for {product_id} ({product.get('name')}), "
+                 f"{len(ARCHIVED_LISTINGS[product_id])} archived version(s) kept")
+
+    # return variabled for BPMN
+    return {
+        "productId": product_id,
+        "listingStatus": "ARCHIVED",
+    }
 
 REQUIRED_FIELDS = [
     "productName", "productDescription", "price", "stockQuantity",
@@ -466,7 +504,6 @@ async def validate_product(job: ConnectedJobContext) -> dict[str, object]:
         "isValid": is_valid,
         "validationErrors": errors,
     }
-
 
 async def calculate_refund_quantity(job: ConnectedJobContext) -> dict[str, object]:
     # Read the process variables supplied to this job.
@@ -814,6 +851,17 @@ def register_workers(client: CamundaAsyncClient) -> None:
         callback=delete_listing,
         execution_strategy="async",
     ),
+
+    client.create_job_worker(
+        config=WorkerConfig(
+            job_type="archive-listing",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="marketplace-archive-listing",
+        ),
+        callback=archive_listing,
+        execution_strategy="async",
+    ),  
     
     client.create_job_worker(
         config=WorkerConfig(
