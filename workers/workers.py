@@ -21,7 +21,7 @@ PRODUCER_DEDUCTIONS = {}
 #TEST
 PRODUCTS = {"001": {"name":"Plain Flour", "description":"Bristol's award winning plain flour!", "price": 200,
                      "quantity": 10, "availabilityStart":"01/12/2026", "availabilityEnd": "01/01/2027",
-                       "status": "LIVE", "category":"bakery", "unit": "per kg", "farmOrigin": "UWE",
+                       "status": "LIVE", "category":"bakery", "unit": "kg", "farmOrigin": "UWE",
                          "farmPostcode": "XXXX XXX", "harvestDate": "01/01/2026", "bestBefore":"01/01/2027", 
                          "allergens" : {"peanut": False},
                          "organicProduction": "yes",
@@ -30,6 +30,253 @@ PRODUCTS = {"001": {"name":"Plain Flour", "description":"Bristol's award winning
 ORDERS = {"001": {"001": 2, "002": 1}, "002":{"002":1}} #ORDERS[orderID] = [item1, item2, item2, item3, .....]
 TRANSACTIONS = {} #TRANSACTIONS[transactionId] = {"sender": "....", "recipient": "....", "quantity", "datetime": "ddmmyyyy - hh:mm"}
 PRODUCERS = {"P1":["001"]}
+
+# ---------------------------------------------------------------------------
+# Dummy data for the Bristol Farm Marketplace workers.
+# Paste over the existing data stores at the top of the worker file.
+#
+# Conventions (match the worker code):
+#   - IDs are zero-padded strings: products "001", orders "101", producers "P1"
+#   - Prices and money amounts are in pence (int)
+#   - Dates are ISO 8601 strings ("YYYY-MM-DD"), date-times include an offset
+#   - Units must be in ALLOWED_UNITS ("kg", "each")
+#   - Categories must be in ALLOWED_CATEGORIES
+#   - Status is one of: "LIVE", "PENDING", "ARCHIVED", "DELETED"
+# ---------------------------------------------------------------------------
+
+def _no_cert():
+    return {"certifyingBody": None, "certificationNumber": None, "methods": None}
+
+
+# Product catalogue: PRODUCTS[productId] = {...}
+PRODUCTS = {
+    "001": {
+        "name": "Plain Flour",
+        "description": "Stoneground plain flour from heritage wheat.",
+        "price": 200,
+        "quantity": 40,
+        "availabilityStart": "2026-12-01",
+        "availabilityEnd": "2027-03-31",
+        "status": "LIVE",
+        "category": "bakery",
+        "unit": "kg",
+        "farmOrigin": "Frenchay Mill",
+        "farmPostcode": "BS16 1QY",
+        "harvestDate": "2026-08-20",
+        "bestBefore": "2027-06-30",
+        "allergens": {"peanut": []},
+        "organicProduction": "yes",
+        "organicCertification": {
+            "certifyingBody": "soil-association",
+            "certificationNumber": "SA-10231",
+            "methods": "No synthetic pesticides; crop rotation with clover.",
+        },
+        "tags": ["organic"],
+    },
+    "002": {
+        "name": "Free-Range Eggs (6)",
+        "description": "Half a dozen large eggs from pasture-raised hens.",
+        "price": 280,
+        "quantity": 60,
+        "availabilityStart": "2026-11-01",
+        "availabilityEnd": "2027-10-31",
+        "status": "LIVE",
+        "category": "dairy",
+        "unit": "each",
+        "farmOrigin": "Hill Top Farm",
+        "farmPostcode": "BS40 5RE",
+        "harvestDate": "2026-12-04",
+        "bestBefore": "2026-12-28",
+        "allergens": {"peanut": []},
+        "organicProduction": "no",
+        "organicCertification": _no_cert(),
+    },
+    "003": {
+        "name": "Bramley Apples",
+        "description": "Sharp cooking apples, ideal for crumbles and sauces.",
+        "price": 320,
+        "quantity": 25,
+        "availabilityStart": "2026-09-15",
+        "availabilityEnd": "2027-01-31",
+        "status": "LIVE",
+        "category": "fruit",
+        "unit": "kg",
+        "farmOrigin": "Orchard Lane Farm",
+        "farmPostcode": "BS48 3PL",
+        "harvestDate": "2026-10-02",
+        "bestBefore": "2027-01-15",
+        "allergens": {"peanut": []},
+        "organicProduction": "yes",
+        "organicCertification": {
+            "certifyingBody": "organic-farmers-growers",
+            "certificationNumber": "OFG-55870",
+            "methods": "Hand-picked; no chemical thinning.",
+        },
+        "tags": ["organic"],
+    },
+    "004": {
+        "name": "Mature Cheddar",
+        "description": "Cave-aged cheddar, matured for 12 months.",
+        "price": 450,
+        "quantity": 15,
+        "availabilityStart": "2026-10-01",
+        "availabilityEnd": "2027-04-30",
+        "status": "LIVE",
+        "category": "dairy",
+        "unit": "each",
+        "farmOrigin": "Mendip Dairy",
+        "farmPostcode": "BS27 3QF",
+        "harvestDate": None,
+        "bestBefore": "2027-03-01",
+        "allergens": {"peanut": []},
+        "organicProduction": "no",
+        "organicCertification": _no_cert(),
+    },
+    "005": {
+        "name": "Peanut & Honey Granola",
+        "description": "Small-batch granola with roasted peanuts and local honey.",
+        "price": 550,
+        "quantity": 20,
+        "availabilityStart": "2026-11-15",
+        "availabilityEnd": "2027-05-15",
+        "status": "LIVE",
+        "category": "bakery",
+        "unit": "each",
+        "farmOrigin": "Mendip Dairy",
+        "farmPostcode": "BS27 3QF",
+        "harvestDate": None,
+        "bestBefore": "2027-04-01",
+        "allergens": {"peanut": True},
+        "organicProduction": "no",
+        "organicCertification": _no_cert(),
+    },
+    "006": {
+        "name": "Strawberry Jam",
+        "description": "Summer strawberries, slow-cooked in small batches.",
+        "price": 375,
+        "quantity": 30,
+        "availabilityStart": "2026-07-01",
+        "availabilityEnd": "2027-06-30",
+        "status": "LIVE",
+        "category": "preserves",
+        "unit": "each",
+        "farmOrigin": "Orchard Lane Farm",
+        "farmPostcode": "BS48 3PL",
+        "harvestDate": "2026-06-25",
+        "bestBefore": "2027-12-31",
+        "allergens": {"peanut": []},
+        "organicProduction": "no",
+        "organicCertification": _no_cert(),
+    },
+    "007": {
+        "name": "Butternut Squash",
+        "description": "Sweet, dense squash for roasting and soups.",
+        "price": 150,
+        "quantity": 0,
+        "availabilityStart": "2026-09-01",
+        "availabilityEnd": "2026-11-30",
+        "status": "ARCHIVED",
+        "category": "seasonal",
+        "unit": "each",
+        "farmOrigin": "Hill Top Farm",
+        "farmPostcode": "BS40 5RE",
+        "harvestDate": "2026-09-10",
+        "bestBefore": "2026-12-20",
+        "allergens": {"peanut": False},
+        "organicProduction": "no",
+        "organicCertification": _no_cert(),
+    },
+    "008": {
+        "name": "Rainbow Carrots",
+        "description": "Purple, yellow and orange carrots, washed and bunched.",
+        "price": 180,
+        "quantity": 0,
+        "availabilityStart": "2026-08-01",
+        "availabilityEnd": "2026-12-31",
+        "status": "DELETED",
+        "category": "vegetables",
+        "unit": "kg",
+        "farmOrigin": "Hill Top Farm",
+        "farmPostcode": "BS40 5RE",
+        "harvestDate": "2026-11-20",
+        "bestBefore": "2026-12-10",
+        "allergens": {"peanut": []},
+        "organicProduction": "no",
+        "organicCertification": _no_cert(),
+    },
+    "009": {
+        "name": "Sourdough Loaf",
+        "description": "Naturally leavened white sourdough, baked daily.",
+        "price": 400,
+        "quantity": 12,
+        "availabilityStart": "2026-12-08",
+        "availabilityEnd": "2027-12-31",
+        "status": "PENDING",
+        "category": "bakery",
+        "unit": "each",
+        "farmOrigin": "Frenchay Mill",
+        "farmPostcode": "BS16 1QY",
+        "harvestDate": "2026-12-01",
+        "bestBefore": "2026-12-12",
+        "allergens": {"peanut": []},
+        "organicProduction": "yes",
+        "organicCertification": {
+            "certifyingBody": "soil-association",
+            "certificationNumber": "SA-10231",
+            "methods": "Made with our own organic flour.",
+        },
+    },
+}
+
+# Which products each producer owns: PRODUCERS[producerId] = [productId, ...]
+PRODUCERS = {
+    "P1": ["001", "009"],              # Frenchay Mill
+    "P2": ["002", "007", "008"],       # Hill Top Farm
+    "P3": ["003", "006"],              # Orchard Lane Farm
+    "P4": ["004", "005"],              # Mendip Dairy
+}
+
+# Order contents: ORDERS[orderId] = {productId: quantity}
+# Only LIVE products appear; "008" was removed from orders when it was deleted.
+ORDERS = {
+    "101": {"001": 2, "002": 1},
+    "102": {"002": 2, "003": 1, "006": 1},
+    "103": {"004": 1},
+    "104": {"001": 1, "005": 2, "006": 3},
+    "105": {"003": 2},
+}
+
+# Customer for each order: ORDER_CUSTOMERS[orderId] = name
+ORDER_CUSTOMERS = {
+    "101": "Alice",
+    "102": "Bob",
+    "103": "Charlie",
+    "104": "Dana",
+    "105": "Alice",
+}
+
+# Payments already made: TRANSACTIONS[transactionId] = {...}
+# These are refunds for product "008" (2 kg in order 101, 1 kg in order 102 at 180p).
+TRANSACTIONS = {
+    1: {
+        "sender": "BRISTOL FARM MARKETPLACE",
+        "client": "Alice",
+        "quantity": 360,
+        "datetime": "2026-12-03T10:15:00+00:00",
+    },
+    2: {
+        "sender": "BRISTOL FARM MARKETPLACE",
+        "client": "Bob",
+        "quantity": 180,
+        "datetime": "2026-12-03T10:15:05+00:00",
+    },
+}
+
+# Refunds to take off each product's producer at the next weekly payment (pence).
+PRODUCER_DEDUCTIONS = {
+    "008": 540,   # matches transactions 1 + 2 above
+}
+
 
 #-------------PRODUCER---------------------------------------------------
 #-------------MESSAGING TASKS--------------------------------------------
@@ -44,7 +291,7 @@ async def send_delete_product(job: ConnectedJobContext) -> dict[str, object]:
             variables = MessagePublicationRequestVariables.from_dict({
                 "productId": v['productId'],
                 "deletedProductOrderFulfillment": v["deletedProductOrderFulfillment"].lower(),
-                "orderChange": "delete"
+                "itemChange": "deleted"
             })
         )
     )
@@ -70,14 +317,23 @@ async def send_request_products(job: ConnectedJobContext) -> dict[str, object]:
 async def send_update_inventory_request(job: ConnectedJobContext) -> dict[str, object]:
     v = job.variables.to_dict()
     selectedProduct = v["selectedProduct"]
+    is_organic = v.get("isOrganic") is True
+    if is_organic:
+        organic_production = "yes"
+    else:
+        organic_production = "no"
+
     await job.client.publish_message(
         data = MessagePublicationRequest(
             name = "requestInventoryUpdate",
-            correlation_key=selectedProduct['productId'],
+            correlation_key=v['producerId'],
             time_to_live=30_000,
             variables=MessagePublicationRequestVariables.from_dict({
                 "productId": selectedProduct['productId'],
                 "selectedProduct": selectedProduct,
+                "isOrganic": is_organic,
+                "producerId": v["producerId"],
+                "itemChange": "updated"
             })
         )
     )
@@ -125,19 +381,20 @@ async def send_add_inventory_request(job: ConnectedJobContext) -> dict[str, obje
     }
     
     id = f"{max((int(k) for k in PRODUCTS), default=0) + 1:03d}"
+    PRODUCTS[id] = {"status": "PENDING"}
     selectedProduct['productId'] = id
     
     await job.client.publish_message(
         data=MessagePublicationRequest(
             name="requestInventoryAddition",
-            correlation_key=selectedProduct['productId'],
+            correlation_key=v['producerId'],
             time_to_live=30_000,
             variables=MessagePublicationRequestVariables.from_dict({
                 "productId": selectedProduct['productId'],
                 "selectedProduct": selectedProduct,
                 "isOrganic": is_organic,
                 "OrdersAffected": False,
-                "ItemChange": "Added",
+                "itemChange": "added",
                 "producerId": v['producerId'],
             })
         )
@@ -201,6 +458,21 @@ async def send_product_added(job: ConnectedJobContext) -> dict[str, object]:
     return {"productId": v['productId'],
             "status": "success"}
 
+async def send_product_updated(job: ConnectedJobContext) -> dict[str, object]:
+    v = job.variables.to_dict()
+    await job.client.publish_message(
+        data = MessagePublicationRequest(
+            name = "taskCompletionStatus",
+            correlation_key=v['productId'],
+            time_to_live=30_000,
+            variables=MessagePublicationRequestVariables.from_dict({
+                "productId": v['productId'],
+                "task": "item update",
+                "status": "success"
+            })
+        )
+    )
+
 async def send_request_refund_to_customer(job: ConnectedJobContext) -> dict[str, object]:
     v = job.variables.to_dict()
     await job.client.publish_message(
@@ -244,7 +516,7 @@ async def send_marketplace_producer_products(job: ConnectedJobContext) -> dict[s
     output_list = []
     for product in producer_products:
         product_entry = PRODUCTS[product]
-        if product_entry["status"]!="deleted":
+        if product_entry["status"].lower()!="deleted":
             output_list.append({
                 "productId": product,
                 "name": product_entry["name"],
@@ -293,12 +565,33 @@ async def send_request_organic_proof(job: ConnectedJobContext) -> dict[str, obje
     job.log.info(f"[MARKETPLACE] sent request for organic certification proof for product ({v['productId']})")
     return {"productId": v['productId']}
 
+IGNORED_FIELDS = {"status", "productId", "tags"}
+
 async def send_processing_confirmation(job: ConnectedJobContext) -> dict[str, object]:
     v = job.variables.to_dict()
+    selected = v["selectedProduct"]
+    previous = v["previousProduct"]
+    product_id = v["productId"]
+    differences= []
+    #check for chanhes in product
+    for key in sorted(set(previous)|(set(selected))):
+        if key in IGNORED_FIELDS:
+            continue
+        old_value = previous.get(key)
+        new_value = selected.get(key)
+        if old_value != new_value:
+            differences.append({"field": key, "old": old_value, "new": new_value})
+
+    order_ids=[]
+    
+    for order in ORDERS.keys():
+        if product_id in ORDERS[order].keys():
+            order_ids.append(order)
+
     await job.client.publish_message(
         data = MessagePublicationRequest(
             name = "sendProcessingConfirmation",
-            correlation_key=v['productId'],
+            correlation_key=v['producerId'],
             time_to_live=30_000,
             variables=MessagePublicationRequestVariables.from_dict({
                 "productId": v['productId']
@@ -306,7 +599,7 @@ async def send_processing_confirmation(job: ConnectedJobContext) -> dict[str, ob
         )
     )
     job.log.info(f"[MARKETPLACE] sent processing confirmation for product ({v['productId']})")
-    return {"productId":v['productId']}
+    return {"productId":v['productId'], "differences": differences, "orderIds":order_ids}
 
 async def send_request_organic_verification(job: ConnectedJobContext) -> dict[str, object]:
     v = job.variables.to_dict()
@@ -342,7 +635,24 @@ async def send_verification_status(job: ConnectedJobContext) -> dict[str, object
     )
     job.log.info(f"[MARKETPLACE] sent product ({v['productId']}) organic verification status to [PRODUCER]")
     return {"productId": v['productId'],"certificateExpiryDate": v["certificateExpiryDate"],"certificationProof": v["certificationProof"],"certificationStatus": v["certificationStatus"]}
-  
+
+async def send_order_update_information(job: ConnectedJobContext) ->dict[str, object]:
+    v = job.variables.to_dict()
+    await job.client.publish_message(
+        data = MessagePublicationRequest(
+            name="sendOrderUpdate",
+            correlation_key=v["orderId"],
+            time_to_live=30_000,
+            variables=MessagePublicationRequestVariables.from_dict({
+                "productId": v['productId'],
+                "orderId": v['orderId'],
+                "userId": ORDER_CUSTOMERS[v['orderId']],
+                "differences": v['differences'],
+                "selectedProduct": v["selectedProduct"]
+            })
+        )
+    )
+    job.log.info("[MARKETPLACE] sent product changes to customer")
 #-------------SERVICE TASKS----------------------------------------------
 async def publish_listing(job: ConnectedJobContext) -> dict[str, object]:
     # Read the process variables supplied to this job.
@@ -358,8 +668,9 @@ async def publish_listing(job: ConnectedJobContext) -> dict[str, object]:
         raise ValueError("selectedProduct must be supplied")
 
     # save the full product and make it live (works for add and update)
-    product["status"] = "LIVE"
     PRODUCTS[product_id] = product
+    product["status"] = "LIVE"
+
 
     # new item > add it to the producer's list. update path has no producerId > skip
     if producer_id in PRODUCERS:
@@ -402,6 +713,25 @@ async def delete_listing(job: ConnectedJobContext) -> dict[str, object]:
     return {
         "productId": product_id,
         "listingStatus": "DELETED",
+    }
+
+async def archive_listing(job: ConnectedJobContext) -> dict[str, object]:
+    variables = job.variables.to_dict()
+    product_id = variables.get("productId")
+
+    if not isinstance(product_id, str) or not product_id.strip():
+        raise ValueError("productId must be a non-empty string")
+    previous_product = PRODUCTS[product_id]
+    PRODUCTS[product_id]["status"] = "ARCHIVED"
+    await asyncio.sleep(1)
+    job.log.info(f"Listing ARCHIVED for {product_id}")
+
+    return {
+        "productId": product_id,
+        "listingStatus": "ARCHIVED",
+        "selectedProduct": variables["selectedProduct"],
+        "producerId": variables["producerId"],
+        "previousProduct": previous_product
     }
     # Field keys from the "Add item information" form (add-item-information-0h8qfup).
 
@@ -602,8 +932,7 @@ async def update_order_information(job:ConnectedJobContext) -> dict[str, object]
         raise ValueError("productId and orderId must be non empty strings")
 
     order = ORDERS[order_id]
-    quantity = order[product_id]
-    ORDERS[order_id] = order.pop(product_id)
+    quantity = ORDERS[order_id].pop(product_id)
 
     await asyncio.sleep(1)
 
@@ -658,7 +987,7 @@ async def simulate_payment(job: ConnectedJobContext) -> dict[str, object]:
 
     TRANSACTIONS[transaction_id] = {"sender": sender, "client":client, "quantity": quantity_pence, "datetime": transaction_time}
 
-    asyncio.sleep(1)
+    await asyncio.sleep(1)
 
     job.log.info(f"Processed payment of £{quantity_pounds} to {client} at {transaction_time}")
 
@@ -669,7 +998,27 @@ async def simulate_payment(job: ConnectedJobContext) -> dict[str, object]:
         "transactionRecipient": client,
         "transactionStatus": "Completed",
     }
+#--------------CUSTOMER-------------------------------------------------
+async def send_customer_decision(job:ConnectedJobContext) -> dict[str, object]:
+    v=job.variables.to_dict()
+    await job.client.publish_message(
+        data=MessagePublicationRequest(
+            name="customerDecision",
+            correlation_key=v["orderId"],
+            time_to_live=30_000,
+            variables=MessagePublicationRequestVariables.from_dict(
+                {
+                    "orderId": v["orderId"],
+                    "keepItem": v["keepItem"]
 
+                }
+            )
+        )
+    )
+    return{
+        "orderId": v["orderId"],
+        "keepItem": v["keepItem"],
+    }
 
 #--------------REGISTER WORKERS-----------------------------------------
 def register_workers(client: CamundaAsyncClient) -> None:
@@ -752,6 +1101,16 @@ def register_workers(client: CamundaAsyncClient) -> None:
         execution_strategy="async"
 
     )
+    client.create_job_worker(
+        config=WorkerConfig(
+            job_type="marketplace-send-update-status",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="marketplace-send-update-status"
+        ),
+        callback=send_product_updated,
+        execution_strategy="async"
+    )
 
 
     client.create_job_worker(
@@ -824,6 +1183,16 @@ def register_workers(client: CamundaAsyncClient) -> None:
             worker_name="marketplace-send-verificiation-results"
         ),
         callback=send_verification_status,
+        execution_strategy="async"
+    )
+    client.create_job_worker(
+        config=WorkerConfig(
+            job_type="marketplace-send-order-update",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="marketplace-send-order-update"
+        ),
+        callback=send_order_update_information,
         execution_strategy="async"
     )
     #--------------------SERVICE TASKS-----------------------------
@@ -939,6 +1308,18 @@ def register_workers(client: CamundaAsyncClient) -> None:
         callback=simulate_payment,
         execution_strategy="async",
     ),
+    #----------CUSTOMER-----------------------------
+    #----------MESSAGING TASKS----------------------
+    client.create_job_worker(
+        config=WorkerConfig(
+            job_type="customer-send-decision",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="customer-send-decision"
+        ),
+        callback=send_customer_decision,
+        execution_strategy='async'
+    )
     
 
 
