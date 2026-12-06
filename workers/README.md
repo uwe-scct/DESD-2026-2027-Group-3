@@ -93,6 +93,16 @@ Testing
 - Missing `orderId` raises an error and creates an incident in Operate.
 - Full refund loop test (inside "Process refund for each affected order") to follow once the delete-path workers are merged.
 
+integrating python for service tasks - Zac
+What I did (5/12/26)
+Fix non-organic Add path end to end
 
-{"productId": "P001", "productName": "Carrots"}
+- producer-send-add: build product from Add forms, price to pence, send gateway variables
+- add marketplace-send-add-status worker (taskCompletionStatus to producer)
+- publish_listing: save full product and add to producer's list
+- rename validate-product to g3-validate-product (clash with another group's worker)
+- fix f-strings 
+
+
+TESTING 
 {"producerId": "P1"}
