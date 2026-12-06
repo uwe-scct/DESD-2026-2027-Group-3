@@ -39,17 +39,17 @@ async def send_delete_product(job: ConnectedJobContext) -> dict[str, object]:
     await job.client.publish_message(
         data=MessagePublicationRequest(
             name="deleteProduct",
-            correlation_key=v["productId"],
+            correlation_key=v['productId'],
             time_to_live=30_000,
             variables = MessagePublicationRequestVariables.from_dict({
-                "productId": v["productId"],
+                "productId": v['productId'],
                 "deletedProductOrderFulfillment": v["deletedProductOrderFulfillment"].lower(),
                 "orderChange": "delete"
             })
         )
     )
     job.log.info(f"[PRODUCER] sent {v['productId']} for deletion, with orders to be fulfilled = {v['deletedProductOrderFulfillment']} ")
-    return {"productId": v["productId"],
+    return {"productId": v['productId'],
             "status": "success"}
 
 async def send_request_products(job: ConnectedJobContext) -> dict[str, object]:
@@ -73,52 +73,94 @@ async def send_update_inventory_request(job: ConnectedJobContext) -> dict[str, o
     await job.client.publish_message(
         data = MessagePublicationRequest(
             name = "requestInventoryUpdate",
-            correlation_key=selectedProduct["productId"],
+            correlation_key=selectedProduct['productId'],
             time_to_live=30_000,
             variables=MessagePublicationRequestVariables.from_dict({
-                "productId": selectedProduct["productId"],
+                "productId": selectedProduct['productId'],
                 "selectedProduct": selectedProduct,
             })
         )
     )
-    job.log.info(f"[PRODUCER] sent request to update details for product ({selectedProduct["productId"]})")
-    return {"productId": selectedProduct["productId"], "selectedProduct": selectedProduct}
+    job.log.info(f"[PRODUCER] sent request to update details for product ({selectedProduct['productId']})")
+    return {"productId": selectedProduct['productId'], "selectedProduct": selectedProduct}
 
 async def send_add_inventory_request(job: ConnectedJobContext) -> dict[str, object]:
     v = job.variables.to_dict()
-    selectedProduct = v["selectedProduct"]
+    #producer put in Pounds > change to pense
+    price_pence = int(round(v["price"] * 100))
+    
+    ticked_allergens = v.get("allergens")
+    if ticked_allergens is None:
+        ticked_allergens = []
+    allergens = {"peanut": "peanut" in ticked_allergens}
+
+    # The organic tick box gives True or False. missing > treat it as False.
+    is_organic = v.get("isOrganic") is True
+    if is_organic:
+        organic_production = "yes"
+    else:
+        organic_production = "no"
+
+    selectedProduct = {
+        "name": v["productName"],
+        "description": v["productDescription"],
+        "price": price_pence,
+        "quantity": v["stockQuantity"],
+        "availabilityStart": v["availableFrom"],
+        "availabilityEnd": v["availableTo"],
+        "status": "PENDING", 
+        "category": v["productCategory"],
+        "unit": v["unit"],
+        "farmOrigin": v["farmOrigin"],
+        "farmPostcode": v["farmPostcode"],
+        "harvestDate": v.get("harvestDate"), 
+        "bestBefore": v.get("bestBeforeDate"),
+        "allergens": allergens,
+        "organicProduction": organic_production,
+        "organicCertification": {
+            "certifyingBody": v.get("certifyingBody"),
+            "certificationNumber": v.get("certificateNumber"),
+            "methods": v.get("organicProductionDetails"),
+        },
+    }
+    
     id = f"{max((int(k) for k in PRODUCTS), default=0) + 1:03d}"
-    selectedProduct["productId"] = id
+    selectedProduct['productId'] = id
+    
     await job.client.publish_message(
         data=MessagePublicationRequest(
             name="requestInventoryAddition",
-            correlation_key=selectedProduct["productId"],
+            correlation_key=selectedProduct['productId'],
             time_to_live=30_000,
             variables=MessagePublicationRequestVariables.from_dict({
-                "productId": selectedProduct["productId"],
+                "productId": selectedProduct['productId'],
                 "selectedProduct": selectedProduct,
+                "isOrganic": is_organic,
+                "OrdersAffected": False,
+                "ItemChange": "Added",
+                "producerId": v['producerId'],
             })
         )
     )
-    job.log.info(f"[PRODUCER] sent request to add new product ({selectedProduct["productId"]})")
-    return {"productId": selectedProduct["productId"], "selectedProduct": selectedProduct}
+    job.log.info(f"[PRODUCER] sent request to add new product ({selectedProduct['productId']}), organic={is_organic}")
+    return {"productId": selectedProduct['productId'], "selectedProduct": selectedProduct}
 
 async def send_organic_certification_proof(job: ConnectedJobContext) -> dict[str, object]:
     v = job.variables.to_dict()
     await job.client.publish_message(
         data = MessagePublicationRequest(
             name = "sendOrganicCertificationProof",
-            correlation_key=v["productId"],
+            correlation_key=v['productId'],
             time_to_live=30_000,
             variables=MessagePublicationRequestVariables.from_dict({
-                "productId": v["productId"],
+                "productId": v['productId'],
                 "certificateExpiryDate": v["certificateExpiryDate"],
                 "certificationProof": v["certificationProof"],
             })
         )
     )
     job.log.info(f"[PRODUCER] sent organic certifications for product ({v['productId']})")
-    return {"productId": v["productId"], "certificateExpiryDate": v["certificateExpiryDate"], "certificationProof": v["certificationProof"]}
+    return {"productId": v['productId'], "certificateExpiryDate": v["certificateExpiryDate"], "certificationProof": v["certificationProof"]}
 
 #-------------MARKETPLACE------------------------------------------------
 #-------------MESSAGING TASKS--------------------------------------------
@@ -127,17 +169,36 @@ async def send_product_deleted(job: ConnectedJobContext) -> dict[str, object]:
     await job.client.publish_message(
         data=MessagePublicationRequest(
             name="taskCompletionStatus",
-            correlation_key=v["productId"],
+            correlation_key=v['productId'],
             time_to_live=30_000,
             variables=MessagePublicationRequestVariables.from_dict({
-                "productId": v["productId"],
+                "productId": v['productId'],
                 "task": "item deletion",
                 "status": "success"
             })
         )
     )
     job.log.info(f"[MARKETPLACE] sent {v['productId']} completion status to [PRODUCER]")
-    return {"productId": v["productId"],
+    return {"productId": v['productId'],
+            "status": "success"}
+
+async def send_product_added(job: ConnectedJobContext) -> dict[str, object]:
+    v = job.variables.to_dict()
+    # tell the producer the new item is live > producer process can finish
+    await job.client.publish_message(
+        data=MessagePublicationRequest(
+            name="taskCompletionStatus",
+            correlation_key=v['productId'],
+            time_to_live=30_000,
+            variables=MessagePublicationRequestVariables.from_dict({
+                "productId": v['productId'],
+                "task": "item addition",
+                "status": "success"
+            })
+        )
+    )
+    job.log.info(f"[MARKETPLACE] sent {v['productId']} addition status to [PRODUCER]")
+    return {"productId": v['productId'],
             "status": "success"}
 
 async def send_request_refund_to_customer(job: ConnectedJobContext) -> dict[str, object]:
@@ -222,91 +283,103 @@ async def send_request_organic_proof(job: ConnectedJobContext) -> dict[str, obje
     await job.client.publish_message(
         data = MessagePublicationRequest(
             name = "requestOrganicCertificate",
-            correlation_key=v["productId"],
+            correlation_key=v['productId'],
             time_to_live=30_000,
             variables=MessagePublicationRequestVariables.from_dict({
-                "productId": v["productId"]
+                "productId": v['productId']
             })
         )
     )
-    job.log.info(f"[MARKETPLACE] sent request for organic certification proof for product ({v["productId"]})")
-    return {"productId": v["productId"]}
+    job.log.info(f"[MARKETPLACE] sent request for organic certification proof for product ({v['productId']})")
+    return {"productId": v['productId']}
 
 async def send_processing_confirmation(job: ConnectedJobContext) -> dict[str, object]:
     v = job.variables.to_dict()
     await job.client.publish_message(
         data = MessagePublicationRequest(
             name = "sendProcessingConfirmation",
-            correlation_key=v["productId"],
+            correlation_key=v['productId'],
             time_to_live=30_000,
             variables=MessagePublicationRequestVariables.from_dict({
-                "productId": v["productId"]
+                "productId": v['productId']
             })
         )
     )
     job.log.info(f"[MARKETPLACE] sent processing confirmation for product ({v['productId']})")
-    return {"productId":v["productId"]}
+    return {"productId":v['productId']}
 
 async def send_request_organic_verification(job: ConnectedJobContext) -> dict[str, object]:
     v = job.variables.to_dict()
     await job.client.publish_message(
         data = MessagePublicationRequest(
             name = "sendOrganicVerification",
-            correlation_key=v["productId"],
+            correlation_key=v['productId'],
             time_to_live=30_000,
             variables=MessagePublicationRequestVariables.from_dict({
-                "productId": v["productId"],
+                "productId": v['productId'],
                 "certificateExpiryDate": v["certificateExpiryDate"],
                 "certificationProof": v["certificationProof"]
             })
         )
     )
-    job.log.info(f"[MARKETPLACE] sent product ({v["productId"]}) details for verification")
-    return {"productId": v["productId"], "certificateExpiryDate": v["certificateExpiryDate"], "certificationProof": v["certificationProof"]}
+    job.log.info(f"[MARKETPLACE] sent product ({v['productId']}) details for verification")
+    return {"productId": v['productId'], "certificateExpiryDate": v["certificateExpiryDate"], "certificationProof": v["certificationProof"]}
 
 async def send_verification_status(job: ConnectedJobContext) -> dict[str, object]:
     v = job.variables.to_dict()
     await job.client.publish_message(
         data=MessagePublicationRequest(
             name="sendOrganicStatus",
-            correlation_key=v["productId"],
+            correlation_key=v['productId'],
             time_to_live=30_000,
             variables=MessagePublicationRequestVariables.from_dict({
-                "productId": v["productId"],
+                "productId": v['productId'],
                 "certificateExpiryDate": v["certificateExpiryDate"],
                 "certificationProof": v["certificationProof"],
                 "certificationStatus": v["certificationStatus"]
             })
         )
     )
-    job.log.info(f"[MARKETPLACE] sent product ({v["productId"]}) organic verification status to [PRODUCER]")
-    return {"productId": v["productId"],"certificateExpiryDate": v["certificateExpiryDate"],"certificationProof": v["certificationProof"],"certificationStatus": v["certificationStatus"]}
+    job.log.info(f"[MARKETPLACE] sent product ({v['productId']}) organic verification status to [PRODUCER]")
+    return {"productId": v['productId'],"certificateExpiryDate": v["certificateExpiryDate"],"certificationProof": v["certificationProof"],"certificationStatus": v["certificationStatus"]}
   
 #-------------SERVICE TASKS----------------------------------------------
 async def publish_listing(job: ConnectedJobContext) -> dict[str, object]:
     # Read the process variables supplied to this job.
     variables = job.variables.to_dict()
     product_id = variables.get("productId")
-    product_name = variables.get("productName")
+    product = variables.get("selectedProduct")
+    producer_id = variables.get("producerId")
 
-    # Reject the job if no product ID was supplied.
+    # Reject the job if no product ID or product details were supplied.
     if not isinstance(product_id, str) or not product_id.strip():
         raise ValueError("productId must be a non-empty string")
+    if not isinstance(product, dict):
+        raise ValueError("selectedProduct must be supplied")
 
-    # Mark the product as live on the marketplace.
-    PRODUCTS[product_id] = {"name": product_name, "status": "LIVE"}
-    
+    # save the full product and make it live (works for add and update)
+    product["status"] = "LIVE"
+    PRODUCTS[product_id] = product
+
+    # new item > add it to the producer's list. update path has no producerId > skip
+    if producer_id in PRODUCERS:
+        if product_id not in PRODUCERS[producer_id]:
+            PRODUCERS[producer_id].append(product_id)
+    elif producer_id:
+        PRODUCERS[producer_id] = [product_id]
+
     # Short delay to simulate the time taken to publish a listing without blocking other workers.
     await asyncio.sleep(1)
-    
-    job.log.info(f"Listing LIVE for {product_id}")    
-    
+
+    job.log.info(f"Listing LIVE for {product_id} ({product.get('name')})")
+
     # Return the variables that the BPMN process needs after publishing.
     return {
         "productId": product_id,
         "listingStatus": "LIVE",
     }
-
+    
+    
 async def delete_listing(job: ConnectedJobContext) -> dict[str, object]:
     # Read the process variables supplied to this job.
     variables = job.variables.to_dict()
@@ -630,6 +703,20 @@ def register_workers(client: CamundaAsyncClient) -> None:
         execution_strategy="async"
 
     )
+    
+    client.create_job_worker(
+        config = WorkerConfig(
+            job_type="marketplace-send-add-status",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="marketplace-send-add-status"
+        ),
+        callback=send_product_added,
+        execution_strategy="async"
+
+    )
+
+
     client.create_job_worker(
         config=WorkerConfig(
             job_type="send-request-refund-processing",
@@ -731,7 +818,7 @@ def register_workers(client: CamundaAsyncClient) -> None:
     client.create_job_worker(
         config=WorkerConfig(
             # Match the Type field on the Coffee Shop message throw event.
-            job_type="validate-product",
+            job_type="g3-validate-product",
             job_timeout_milliseconds=30_000,
             max_concurrent_jobs=5,
             worker_name="marketplace-validate-product",
