@@ -715,26 +715,6 @@ async def delete_listing(job: ConnectedJobContext) -> dict[str, object]:
         "listingStatus": "DELETED",
     }
 
-async def archive_listing(job: ConnectedJobContext) -> dict[str, object]:
-    variables = job.variables.to_dict()
-    product_id = variables.get("productId")
-
-    if not isinstance(product_id, str) or not product_id.strip():
-        raise ValueError("productId must be a non-empty string")
-    previous_product = PRODUCTS[product_id]
-    PRODUCTS[product_id]["status"] = "ARCHIVED"
-    await asyncio.sleep(1)
-    job.log.info(f"Listing ARCHIVED for {product_id}")
-
-    return {
-        "productId": product_id,
-        "listingStatus": "ARCHIVED",
-        "selectedProduct": variables["selectedProduct"],
-        "producerId": variables["producerId"],
-        "previousProduct": previous_product
-    }
-    # Field keys from the "Add item information" form (add-item-information-0h8qfup).
-
 ARCHIVED_LISTINGS: dict[str, list] = {}
 
 async def archive_listing(job: ConnectedJobContext) -> dict[str, object]:
