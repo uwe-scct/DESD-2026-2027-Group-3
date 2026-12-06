@@ -618,7 +618,7 @@ async def send_request_organic_verification(job: ConnectedJobContext) -> dict[st
     job.log.info(f"[MARKETPLACE] sent product ({v['productId']}) details for verification")
     return {"productId": v['productId'], "certificateExpiryDate": v["certificateExpiryDate"], "certificationProof": v["certificationProof"]}
 
-async def send_verification_status(job: ConnectedJobContext) -> dict[str, object]:
+async def send_verification_results(job: ConnectedJobContext) -> dict[str, object]:
     v = job.variables.to_dict()
     await job.client.publish_message(
         data=MessagePublicationRequest(
@@ -653,6 +653,7 @@ async def send_order_update_information(job: ConnectedJobContext) ->dict[str, ob
         )
     )
     job.log.info("[MARKETPLACE] sent product changes to customer")
+
 #-------------SERVICE TASKS----------------------------------------------
 async def publish_listing(job: ConnectedJobContext) -> dict[str, object]:
     # Read the process variables supplied to this job.
@@ -840,8 +841,7 @@ async def add_organic_tag(job: ConnectedJobContext) -> dict[str, object]:
     #validate the input
     if not isinstance(product_id, str) or not product_id.strip():
         raise ValueError("productId must be a non-empty string")
-    if variables.get("Organic") is not True:
-        raise ValueError("AddOrganicTag reached but Organic is not true")
+    
     # tag the product
     product = PRODUCTS.setdefault(product_id, {})
     tags = product.setdefault("tags", [])
@@ -983,6 +983,30 @@ async def send_customer_decision(job:ConnectedJobContext) -> dict[str, object]:
         "keepItem": v["keepItem"],
     }
 
+#------------Organic Certifier----------------------------
+#-------------MESSAGING TASKS------------------------------
+async def send_verification_status(job: ConnectedJobContext) -> dict[str, object]:
+    v = job.variables.to_dict()
+    await job.client.publish_message(
+        data=MessagePublicationRequest(
+            name="receiveVerificationStatus",
+            correlation_key=v["productId"],
+            time_to_live=30_000,
+            variables=MessagePublicationRequestVariables.from_dict({
+                "productId": v['productId'],
+                "certificateExpiryDate": v["certificateExpiryDate"],
+                "certificationProof": v["certificationProof"],
+                "certificationStatus": v["certificationStatus"]
+            })
+        )
+    )
+    return{
+        "productId": v['productId'],
+        "certificateExpiryDate": v["certificateExpiryDate"],
+        "certificationProof": v["certificationProof"],
+        "certificationStatus": v["certificationStatus"]
+    }
+
 #--------------REGISTER WORKERS-----------------------------------------
 def register_workers(client: CamundaAsyncClient) -> None:
     #--------------------PRODUCER---------------------------------
@@ -1115,7 +1139,7 @@ def register_workers(client: CamundaAsyncClient) -> None:
             max_concurrent_jobs=5,
             worker_name="marketplace-request-organic-proof"
         ),
-        callback=send_request_organic_verification,
+        callback=send_request_organic_proof,
         execution_strategy="async"
     )
     client.create_job_worker(
@@ -1143,9 +1167,9 @@ def register_workers(client: CamundaAsyncClient) -> None:
             job_type="marketplace-send-verification-results",
             job_timeout_milliseconds=30_000,
             max_concurrent_jobs=5,
-            worker_name="marketplace-send-verificiation-results"
+            worker_name="marketplace-send-verification-results"
         ),
-        callback=send_verification_status,
+        callback=send_verification_results,
         execution_strategy="async"
     )
     client.create_job_worker(
@@ -1156,6 +1180,16 @@ def register_workers(client: CamundaAsyncClient) -> None:
             worker_name="marketplace-send-order-update"
         ),
         callback=send_order_update_information,
+        execution_strategy="async"
+    )
+    client.create_job_worker(
+        config=WorkerConfig(
+            job_type="marketplace-request-organic-verification",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="marketplace-request-organic-verification"
+        ),
+        callback=send_request_organic_verification,
         execution_strategy="async"
     )
     #--------------------SERVICE TASKS-----------------------------
@@ -1282,7 +1316,17 @@ def register_workers(client: CamundaAsyncClient) -> None:
         callback=send_customer_decision,
         execution_strategy='async'
     )
-    
+    #----------ORGANIC CERTIFIER--------------------
+    client.create_job_worker(
+        config=WorkerConfig(
+            job_type="certifier-send-verification-status",
+            job_timeout_milliseconds=30_000,
+            max_concurrent_jobs=5,
+            worker_name="certifier-send-verification-status"
+        ),
+        callback=send_verification_status,
+        execution_strategy="async"
+    )
 
 
 # async def process_payment(job: ConnectedJobContext) -> dict[str, object]:
