@@ -1,0 +1,32 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "605227b"
+  },
+  "schemaVersion": 19,
+  "id": "update-item-information-1semc49",
+  "components": [
+    {
+      "content": "<h1> Update Product Information </h1>",
+      "type": "html",
+      "layout": {
+        "row": "Row_184uqzs",
+        "columns": null
+      },
+      "id": "Field_0zx51us"
+    },
+    {
+      "label": "Text field",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_1ilpei2",
+        "columns": null
+      },
+      "id": "Field_1g8w0sp",
+      "key": "textfield_gqaj5g"
+    }
+  ],
+  "type": "default"
+}

@@ -1,0 +1,104 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "8e29e09"
+  },
+  "schemaVersion": 19,
+  "id": "show-customer-refund-receipt-1hejjtp",
+  "components": [
+    {
+      "text": "# Refund Receipt",
+      "type": "text",
+      "layout": {
+        "row": "Row_0vdh9s6",
+        "columns": null
+      },
+      "id": "Field_0vay4gc"
+    },
+    {
+      "text": "Recipient",
+      "type": "text",
+      "layout": {
+        "row": "Row_11hrnut",
+        "columns": null
+      },
+      "id": "Field_1qpdbfg"
+    },
+    {
+      "text": "=recipient",
+      "type": "text",
+      "layout": {
+        "row": "Row_11hrnut",
+        "columns": null
+      },
+      "id": "Field_08mi883"
+    },
+    {
+      "text": "Transaction ID",
+      "type": "text",
+      "layout": {
+        "row": "Row_0gqkgzj",
+        "columns": null
+      },
+      "id": "Field_0gimsqx"
+    },
+    {
+      "text": "=transactionId",
+      "type": "text",
+      "layout": {
+        "row": "Row_0gqkgzj",
+        "columns": null
+      },
+      "id": "Field_0dpgokp"
+    },
+    {
+      "text": "Transaction Time",
+      "type": "text",
+      "layout": {
+        "row": "Row_0qbgpib",
+        "columns": null
+      },
+      "id": "Field_08qpgvj"
+    },
+    {
+      "text": "=transactionTime",
+      "type": "text",
+      "layout": {
+        "row": "Row_0qbgpib",
+        "columns": null
+      },
+      "id": "Field_1hefzq1"
+    },
+    {
+      "text": "Transaction Status",
+      "type": "text",
+      "layout": {
+        "row": "Row_0q5ok58",
+        "columns": null
+      },
+      "id": "Field_0haeukd"
+    },
+    {
+      "text": "=transactionStatus",
+      "type": "text",
+      "layout": {
+        "row": "Row_0q5ok58",
+        "columns": null
+      },
+      "id": "Field_1qydfs9"
+    },
+    {
+      "label": "Confirm",
+      "action": "submit",
+      "type": "button",
+      "layout": {
+        "row": "Row_013fli6",
+        "columns": null
+      },
+      "id": "Field_0r10qr8"
+    }
+  ],
+  "type": "default"
+}

@@ -1,0 +1,134 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "8e29e09"
+  },
+  "schemaVersion": 19,
+  "id": "decides-if-they-want-to-keep-the-item-in-their-order-1fkrxd3",
+  "components": [
+    {
+      "text": "# An item in your order has been updated",
+      "type": "text",
+      "layout": {
+        "row": "Row_1v28lin",
+        "columns": null
+      },
+      "id": "Field_14r8a7w"
+    },
+    {
+      "text": "CUSTOMER: ",
+      "type": "text",
+      "layout": {
+        "row": "Row_1no3cx2",
+        "columns": null
+      },
+      "id": "Field_0oxt8am"
+    },
+    {
+      "text": "=userId",
+      "type": "text",
+      "layout": {
+        "row": "Row_1no3cx2",
+        "columns": null
+      },
+      "id": "Field_0o836uo"
+    },
+    {
+      "text": "ORDER ID:",
+      "type": "text",
+      "layout": {
+        "row": "Row_1es85gm",
+        "columns": null
+      },
+      "id": "Field_0yru2qs"
+    },
+    {
+      "text": "= orderId",
+      "type": "text",
+      "layout": {
+        "row": "Row_1es85gm",
+        "columns": null
+      },
+      "id": "Field_0on0zeq"
+    },
+    {
+      "text": "PRODUCT NAME:",
+      "type": "text",
+      "layout": {
+        "row": "Row_0p5p5ui",
+        "columns": null
+      },
+      "id": "Field_0181xj0"
+    },
+    {
+      "text": "=selectedProduct.name",
+      "type": "text",
+      "layout": {
+        "row": "Row_0p5p5ui",
+        "columns": null
+      },
+      "id": "Field_0t6bpuk"
+    },
+    {
+      "type": "table",
+      "layout": {
+        "row": "Row_1j8z6jl",
+        "columns": null
+      },
+      "label": "Table",
+      "dataSource": "=differences",
+      "rowCount": 10,
+      "id": "Field_1pc8top",
+      "columns": [
+        {
+          "label": "Field",
+          "key": "field"
+        },
+        {
+          "label": "Previous",
+          "key": "old"
+        },
+        {
+          "label": "New",
+          "key": "new"
+        }
+      ]
+    },
+    {
+      "label": "Remoce item from order?",
+      "values": [
+        {
+          "label": "Yes - Remove from my order",
+          "value": "yes"
+        },
+        {
+          "label": "No - Keep in order",
+          "value": "no"
+        }
+      ],
+      "type": "select",
+      "layout": {
+        "row": "Row_1hwc2xy",
+        "columns": null
+      },
+      "id": "Field_04o8dg6",
+      "key": "keepItem",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Submit",
+      "action": "submit",
+      "type": "button",
+      "layout": {
+        "row": "Row_0crd4i2",
+        "columns": null
+      },
+      "id": "Field_19um60g"
+    }
+  ],
+  "type": "default"
+}

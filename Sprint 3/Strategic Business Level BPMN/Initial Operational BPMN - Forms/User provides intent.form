@@ -1,0 +1,85 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "8e29e09"
+  },
+  "schemaVersion": 19,
+  "id": "user-provides-intent-0oaujpm",
+  "components": [
+    {
+      "text": "# Inventory",
+      "type": "text",
+      "layout": {
+        "row": "Row_0rve2qg",
+        "columns": null
+      },
+      "id": "Field_1wt77uh"
+    },
+    {
+      "type": "table",
+      "layout": {
+        "row": "Row_0rve2qg",
+        "columns": null
+      },
+      "label": "=count(products)",
+      "dataSource": "=products",
+      "rowCount": 10,
+      "id": "Field_1y6x7gs",
+      "columns": [
+        {
+          "label": "ID",
+          "key": "productId"
+        },
+        {
+          "key": "name",
+          "label": "Name"
+        },
+        {
+          "label": "Price (pence)",
+          "key": "price"
+        },
+        {
+          "label": "Quantity",
+          "key": "quantity"
+        }
+      ]
+    },
+    {
+      "label": "User Intent",
+      "values": [
+        {
+          "label": "Add product listing",
+          "value": "add"
+        },
+        {
+          "label": "Update product listing",
+          "value": "update"
+        },
+        {
+          "label": "Delete product listing",
+          "value": "delete"
+        }
+      ],
+      "type": "select",
+      "layout": {
+        "row": "Row_1wzh3aw",
+        "columns": null
+      },
+      "id": "Field_0gyw13p",
+      "key": "userIntent"
+    },
+    {
+      "label": "Submit",
+      "action": "submit",
+      "type": "button",
+      "layout": {
+        "row": "Row_1okzr9r",
+        "columns": null
+      },
+      "id": "Field_1kdl2ax"
+    }
+  ],
+  "type": "default"
+}

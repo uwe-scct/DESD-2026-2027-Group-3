@@ -1,0 +1,114 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "4c2418b"
+  },
+  "schemaVersion": 16,
+  "id": "add-organic-production-information",
+  "type": "default",
+  "components": [
+    {
+      "type": "text",
+      "id": "Field_intro",
+      "text": "## Organic production information\nTell us whether this product is organically produced. If it is, give your certification details so the marketplace can verify them with the Organic Certifier.",
+      "layout": {
+        "row": "Row_intro",
+        "columns": null
+      }
+    },
+    {
+      "type": "radio",
+      "id": "Field_organicClaimed",
+      "key": "organicClaimed",
+      "label": "Is this product organically produced?",
+      "values": [
+        {
+          "label": "Yes",
+          "value": "yes"
+        },
+        {
+          "label": "No",
+          "value": "no"
+        }
+      ],
+      "validate": {
+        "required": true
+      },
+      "layout": {
+        "row": "Row_claim",
+        "columns": null
+      }
+    },
+    {
+      "type": "select",
+      "id": "Field_certificationBody",
+      "key": "certificationBody",
+      "label": "Certification body",
+      "values": [
+        {
+          "label": "Soil Association",
+          "value": "soil-association"
+        },
+        {
+          "label": "Organic Farmers & Growers (OF&G)",
+          "value": "ofg"
+        },
+        {
+          "label": "Organic Food Federation",
+          "value": "off"
+        },
+        {
+          "label": "Biodynamic Association (Demeter)",
+          "value": "demeter"
+        },
+        {
+          "label": "Other",
+          "value": "other"
+        }
+      ],
+      "validate": {
+        "required": true
+      },
+      "conditional": {
+        "hide": "=organicClaimed != \"yes\""
+      },
+      "layout": {
+        "row": "Row_body",
+        "columns": null
+      }
+    },
+    {
+      "type": "textfield",
+      "id": "Field_certificateNumber",
+      "key": "certificateNumber",
+      "label": "Certificate / licence number",
+      "description": "As shown on your organic certificate, e.g. GB-ORG-05 / 123456",
+      "validate": {
+        "required": true
+      },
+      "conditional": {
+        "hide": "=organicClaimed != \"yes\""
+      },
+      "layout": {
+        "row": "Row_number",
+        "columns": null
+      }
+    },
+    {
+      "type": "textarea",
+      "id": "Field_organicProductionNotes",
+      "key": "organicProductionNotes",
+      "label": "Organic production notes",
+      "description": "How the product is produced, e.g. no synthetic pesticides or fertilisers",
+      "conditional": {
+        "hide": "=organicClaimed != \"yes\""
+      },
+      "layout": {
+        "row": "Row_notes",
+        "columns": null
+      }
+    }
+  ]
+}

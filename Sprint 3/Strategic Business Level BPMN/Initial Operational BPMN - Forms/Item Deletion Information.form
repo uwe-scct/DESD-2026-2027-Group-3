@@ -1,0 +1,92 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "8e29e09"
+  },
+  "schemaVersion": 19,
+  "id": "item-deletion-information-0t4h535",
+  "components": [
+    {
+      "text": "# Delete Product From Inventory",
+      "type": "text",
+      "layout": {
+        "row": "Row_10vgu8q",
+        "columns": null
+      },
+      "id": "Field_0qahw63"
+    },
+    {
+      "type": "table",
+      "layout": {
+        "row": "Row_000npxr",
+        "columns": null
+      },
+      "label": "Table",
+      "dataSource": "=products",
+      "rowCount": 10,
+      "id": "Field_0tu4ugb",
+      "columns": [
+        {
+          "label": "ID",
+          "key": "productId"
+        },
+        {
+          "label": "Name",
+          "key": "name"
+        },
+        {
+          "label": "Price (pence)",
+          "key": "price"
+        },
+        {
+          "label": "Quantity",
+          "key": "quantity"
+        }
+      ]
+    },
+    {
+      "label": "Product",
+      "type": "select",
+      "layout": {
+        "row": "Row_0si3aji",
+        "columns": null
+      },
+      "id": "Field_1xprrq3",
+      "key": "productId",
+      "valuesExpression": "=for p in products return {label: p.name, value: p.productId}"
+    },
+    {
+      "label": "Will orders with this item still be fulfilled?",
+      "values": [
+        {
+          "label": "Yes - Existing orders will not be affected",
+          "value": "true"
+        },
+        {
+          "label": "No - Existing orders will need to be notified",
+          "value": "false"
+        }
+      ],
+      "type": "select",
+      "layout": {
+        "row": "Row_1jzzuxe",
+        "columns": null
+      },
+      "id": "Field_1uyfl4l",
+      "key": "deletedProductOrderFulfillment"
+    },
+    {
+      "label": "Submit",
+      "action": "submit",
+      "type": "button",
+      "layout": {
+        "row": "Row_06qe2zk",
+        "columns": 5
+      },
+      "id": "Field_1oskc8g"
+    }
+  ],
+  "type": "default"
+}

@@ -1,0 +1,68 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "4c2418b"
+  },
+  "schemaVersion": 19,
+  "id": "add-organic-production-information-1pvzcm0",
+  "components": [
+    {
+      "label": "This product is certified organic",
+      "type": "checkbox",
+      "layout": {
+        "row": "Row_1bb2hzp",
+        "columns": null
+      },
+      "id": "Field_0mfwpd0",
+      "key": "isOrganic"
+    },
+    {
+      "label": "Certifying body",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_1og5zlu",
+        "columns": null
+      },
+      "id": "Field_0aiu2aa",
+      "key": "certifyingBody",
+      "validate": {
+        "required": true
+      },
+      "conditional": {
+        "hide": "=isOrganic != true"
+      }
+    },
+    {
+      "label": "Certificate number",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_06joii1",
+        "columns": null
+      },
+      "id": "Field_0hov9uo",
+      "key": "certificateNumber",
+      "validate": {
+        "required": true
+      },
+      "conditional": {
+        "hide": "=isOrganic != true"
+      }
+    },
+    {
+      "label": "Organic production methods",
+      "type": "textarea",
+      "layout": {
+        "row": "Row_16orbwf",
+        "columns": null
+      },
+      "id": "Field_15831dt",
+      "key": "organicProductionDetails",
+      "conditional": {
+        "hide": "=isOrganic != true"
+      }
+    }
+  ],
+  "type": "default"
+}

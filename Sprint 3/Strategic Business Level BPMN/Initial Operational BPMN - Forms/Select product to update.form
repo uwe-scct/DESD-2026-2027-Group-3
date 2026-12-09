@@ -1,0 +1,62 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "8e29e09"
+  },
+  "schemaVersion": 19,
+  "id": "select-product-to-update-1kpqr92",
+  "components": [
+    {
+      "text": "# Select Product To Update",
+      "type": "text",
+      "layout": {
+        "row": "Row_0lc9xoe",
+        "columns": null
+      },
+      "id": "Field_1fwktq7"
+    },
+    {
+      "type": "table",
+      "layout": {
+        "row": "Row_11p9s80",
+        "columns": null
+      },
+      "label": "Table",
+      "dataSource": "=products",
+      "rowCount": 10,
+      "id": "Field_1cirj3f",
+      "columns": [
+        {
+          "label": "ID",
+          "key": "productId"
+        },
+        {
+          "label": "Name",
+          "key": "name"
+        },
+        {
+          "label": "Price (pence)",
+          "key": "price"
+        },
+        {
+          "label": "Quantity",
+          "key": "quantity"
+        }
+      ]
+    },
+    {
+      "label": "Select Product",
+      "type": "select",
+      "layout": {
+        "row": "Row_1xvxj2f",
+        "columns": null
+      },
+      "id": "Field_1r6tci5",
+      "key": "selectedProductId",
+      "valuesExpression": "=for p in products return {label: p.name, value: p.productId}"
+    }
+  ],
+  "type": "default"
+}

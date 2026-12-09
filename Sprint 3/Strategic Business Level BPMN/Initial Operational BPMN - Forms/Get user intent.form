@@ -1,0 +1,142 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "605227b"
+  },
+  "schemaVersion": 19,
+  "id": "get-user-intent-1287bdq",
+  "components": [
+    {
+      "label": "Jimmy's Farmshop and Bakery",
+      "components": [
+        {
+          "type": "separator",
+          "layout": {
+            "row": "Row_1lf3ikp",
+            "columns": null
+          },
+          "id": "Field_0eulj4i"
+        },
+        {
+          "label": "Inventory",
+          "components": [
+            {
+              "label": "Item Information",
+              "components": [
+                {
+                  "type": "image",
+                  "layout": {
+                    "row": "Row_005jr7o",
+                    "columns": 2
+                  },
+                  "id": "Field_0gnsbzc"
+                },
+                {
+                  "text": "## Bread",
+                  "type": "text",
+                  "layout": {
+                    "row": "Row_005jr7o",
+                    "columns": 2
+                  },
+                  "id": "Field_1a3pgkt"
+                },
+                {
+                  "text": "Quantity Remaining: x\nPrice: x\nOrganic: Yes",
+                  "type": "text",
+                  "layout": {
+                    "row": "Row_005jr7o",
+                    "columns": null
+                  },
+                  "id": "Field_11ifhi2"
+                },
+                {
+                  "label": "Actions",
+                  "components": [
+                    {
+                      "label": "Select",
+                      "values": [
+                        {
+                          "label": "Delete",
+                          "value": "Delete"
+                        },
+                        {
+                          "label": "Update",
+                          "value": "Update"
+                        }
+                      ],
+                      "type": "select",
+                      "layout": {
+                        "row": "Row_14jf2cm",
+                        "columns": null
+                      },
+                      "id": "Field_068j6gn",
+                      "key": "select_m2vvdf"
+                    }
+                  ],
+                  "showOutline": true,
+                  "type": "group",
+                  "layout": {
+                    "row": "Row_005jr7o",
+                    "columns": null
+                  },
+                  "id": "Field_0slsixf"
+                }
+              ],
+              "showOutline": true,
+              "type": "group",
+              "layout": {
+                "row": "Row_1d8zahh",
+                "columns": null
+              },
+              "id": "Field_1dqyk18"
+            },
+            {
+              "type": "separator",
+              "layout": {
+                "row": "Row_0eskybn",
+                "columns": null
+              },
+              "id": "Field_0znigq0"
+            }
+          ],
+          "showOutline": true,
+          "isRepeating": true,
+          "allowAddRemove": false,
+          "defaultRepetitions": 3,
+          "type": "dynamiclist",
+          "layout": {
+            "row": "Row_1cvume5",
+            "columns": null
+          },
+          "id": "Field_1ce2357",
+          "path": "dynamiclist_5wmgu9",
+          "disableCollapse": false,
+          "properties": { }
+        },
+        {
+          "label": "Add Item",
+          "action": "submit",
+          "type": "button",
+          "layout": {
+            "row": "Row_0m9gt3n",
+            "columns": null
+          },
+          "id": "Field_15gk77g",
+          "properties": {
+            "Intent": "Add"
+          }
+        }
+      ],
+      "showOutline": true,
+      "type": "group",
+      "layout": {
+        "row": "Row_1yp028o",
+        "columns": null
+      },
+      "id": "Field_03ypcyh"
+    }
+  ],
+  "type": "default"
+}

@@ -1,0 +1,236 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "8e29e09"
+  },
+  "schemaVersion": 19,
+  "id": "add-item-information-0h8qfup",
+  "components": [
+    {
+      "text": "{{#if validationErrors}}\n**Please fix the following:**\n{{#loop validationErrors}}\n- {{this}}\n{{/loop}}\n{{/if}}",
+      "type": "text",
+      "layout": {
+        "row": "Row_0afplz0",
+        "columns": null
+      },
+      "id": "Field_03c0mxk",
+      "conditional": {
+        "hide": "==validationErrors = null or count(validationErrors) = 0"
+      }
+    },
+    {
+      "label": "Product name",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_04gc09d",
+        "columns": null
+      },
+      "id": "Field_051o68k",
+      "key": "productName",
+      "properties": { },
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Description",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_0fh360b",
+        "columns": null
+      },
+      "id": "Field_0odk7xk",
+      "key": "productDescription",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Price",
+      "type": "number",
+      "layout": {
+        "row": "Row_1v6qokk",
+        "columns": null
+      },
+      "id": "Field_1ehlokz",
+      "key": "price",
+      "decimalDigits": 2,
+      "validate": {
+        "required": true,
+        "min": "0"
+      }
+    },
+    {
+      "label": "Stock quantity",
+      "type": "number",
+      "layout": {
+        "row": "Row_1ifj0oo",
+        "columns": null
+      },
+      "id": "Field_0p75zwt",
+      "key": "stockQuantity",
+      "decimalDigits": 0,
+      "validate": {
+        "required": true,
+        "min": 0
+      }
+    },
+    {
+      "label": "Category",
+      "values": [
+        {
+          "label": "Fruit",
+          "value": "fruit"
+        },
+        {
+          "label": "Vegetables",
+          "value": "vegetables"
+        },
+        {
+          "label": "Dairy",
+          "value": "dairy"
+        },
+        {
+          "label": "Bakery",
+          "value": "bakery"
+        },
+        {
+          "label": "Seasonal",
+          "value": "seasonal"
+        },
+        {
+          "label": "Preserves",
+          "value": "preserves"
+        }
+      ],
+      "type": "select",
+      "layout": {
+        "row": "Row_1cl9q07",
+        "columns": null
+      },
+      "id": "Field_0h5pmm3",
+      "key": "productCategory",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Unit",
+      "values": [
+        {
+          "label": "Per kg",
+          "value": "kg"
+        },
+        {
+          "label": "Each",
+          "value": "each"
+        }
+      ],
+      "type": "select",
+      "layout": {
+        "row": "Row_0iuwifz",
+        "columns": null
+      },
+      "id": "Field_0bgxwpk",
+      "key": "unit",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "subtype": "date",
+      "dateLabel": "Available From",
+      "type": "datetime",
+      "layout": {
+        "row": "Row_0phqxnn",
+        "columns": null
+      },
+      "id": "Field_0irq2eq",
+      "key": "availableFrom",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "subtype": "date",
+      "dateLabel": "Available Until",
+      "type": "datetime",
+      "layout": {
+        "row": "Row_0phqxnn",
+        "columns": null
+      },
+      "id": "Field_0kqu1i0",
+      "key": "availableTo",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Farm Origin",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_0nayagx",
+        "columns": null
+      },
+      "id": "Field_173jwli",
+      "key": "farmOrigin",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Farm Postcode",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_0avkmxz",
+        "columns": null
+      },
+      "id": "Field_193rm0h",
+      "key": "farmPostcode",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "subtype": "date",
+      "dateLabel": "Harvest Date",
+      "type": "datetime",
+      "layout": {
+        "row": "Row_19hgjgs",
+        "columns": null
+      },
+      "id": "Field_0l46b0u",
+      "key": "harvestDate"
+    },
+    {
+      "subtype": "date",
+      "dateLabel": "Best Before Date",
+      "type": "datetime",
+      "layout": {
+        "row": "Row_19hgjgs",
+        "columns": null
+      },
+      "id": "Field_0yxexkr",
+      "key": "bestBeforeDate"
+    },
+    {
+      "label": "Allergens",
+      "values": [
+        {
+          "label": "Peanut",
+          "value": "peanut"
+        }
+      ],
+      "type": "checklist",
+      "layout": {
+        "row": "Row_0d7ivj4",
+        "columns": null
+      },
+      "id": "Field_0tebc2h",
+      "key": "allergens"
+    }
+  ],
+  "type": "default"
+}

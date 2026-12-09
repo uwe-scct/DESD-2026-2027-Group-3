@@ -1,0 +1,50 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "4c2418b"
+  },
+  "schemaVersion": 19,
+  "id": "provide-proof-of-organic-certification-0jxdmlr",
+  "components": [
+    {
+      "text": "# Please upload your current organic certificate. Accepted formats: PDF, JPG, PNG.",
+      "type": "text",
+      "layout": {
+        "row": "Row_15cfvdf",
+        "columns": null
+      },
+      "id": "Field_1p6bbf1"
+    },
+    {
+      "label": "Organic certificate",
+      "type": "filepicker",
+      "layout": {
+        "row": "Row_043y0yx",
+        "columns": null
+      },
+      "id": "Field_0jjtqwd",
+      "key": "certificationProof",
+      "accept": ".pdf, .jpg, .png",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "subtype": "date",
+      "dateLabel": "Certificate expiry date",
+      "type": "datetime",
+      "layout": {
+        "row": "Row_177ibgg",
+        "columns": null
+      },
+      "id": "Field_06po56o",
+      "key": "certificateExpiryDate",
+      "validate": {
+        "required": true
+      }
+    }
+  ],
+  "type": "default"
+}

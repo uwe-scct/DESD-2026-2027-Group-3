@@ -1,0 +1,88 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "8e29e09"
+  },
+  "schemaVersion": 19,
+  "id": "examines-provided-certifications-15exdw9",
+  "components": [
+    {
+      "text": "# Approve Organic Certificate",
+      "type": "text",
+      "layout": {
+        "row": "Row_1mtr9kk",
+        "columns": null
+      },
+      "id": "Field_01cfaek"
+    },
+    {
+      "text": "Product ID:",
+      "type": "text",
+      "layout": {
+        "row": "Row_0h0cvjw",
+        "columns": null
+      },
+      "id": "Field_0to1gb0"
+    },
+    {
+      "text": "=productId",
+      "type": "text",
+      "layout": {
+        "row": "Row_0h0cvjw",
+        "columns": null
+      },
+      "id": "Field_0nnfni4"
+    },
+    {
+      "text": "Certificate Expiry Date:",
+      "type": "text",
+      "layout": {
+        "row": "Row_1mju9q2",
+        "columns": null
+      },
+      "id": "Field_17kj1yx"
+    },
+    {
+      "text": "= certificateExpiryDate",
+      "type": "text",
+      "layout": {
+        "row": "Row_1mju9q2",
+        "columns": null
+      },
+      "id": "Field_0psfbps"
+    },
+    {
+      "label": "Document preview",
+      "type": "documentPreview",
+      "layout": {
+        "row": "Row_06ue8o6",
+        "columns": null
+      },
+      "id": "Field_1cew39v",
+      "dataSource": "=certificationProof"
+    },
+    {
+      "label": "Approve?",
+      "values": [
+        {
+          "label": "Yes",
+          "value": "yes"
+        },
+        {
+          "label": "No",
+          "value": "no"
+        }
+      ],
+      "type": "select",
+      "layout": {
+        "row": "Row_19fm6xj",
+        "columns": null
+      },
+      "id": "Field_1yazimk",
+      "key": "certificationStatus"
+    }
+  ],
+  "type": "default"
+}
